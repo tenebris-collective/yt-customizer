@@ -422,24 +422,44 @@
 
   // ---- real frames as pictures ----
   // For every video YouTube keeps frames taken from the video itself, beside the picture
-  // the channel made. The frame from the middle of the video is used, in the very size
-  // of the picture YouTube chose for the card (the name of the picture's file says it),
-  // so that the phone's data use stays the same. Where that size is missing the next
-  // smaller one is taken; a video that has no frames keeps its own picture, and so does
-  // a picture whose file has a name not listed here.
-  const FRAMES = {
-    default: ['mq2'],
-    mqdefault: ['mq2'], // 320 wide: small cards
-    hqdefault: ['hq2', 'mq2'], // 480 wide
-    sddefault: ['sd2', 'hq2'], // 640 wide: big cards
-    hq720: ['hq720_2', 'sd2', 'hq2'], // 1280 wide
-    maxresdefault: ['hq720_2', 'sd2', 'hq2'],
+  // the channel made. The frame from the middle of the video is used. It comes in four
+  // sizes, here largest first, with how wide each picture is:
+  const LADDER = [['hq720_2', 1280], ['sd2', 640], ['hq2', 480], ['mq2', 320]];
+  // Which one is taken goes by two things. It is never a larger file than the picture
+  // YouTube chose for the card (the name of that picture's file says its size): this is
+  // the largest frame for each. And it is no larger than the place it is shown in needs
+  // (framesFor, below). Where that size is missing the next smaller one is taken; a video
+  // that has no frames keeps its own picture, and so does a picture whose file has a name
+  // not listed here.
+  const LARGEST = {
+    default: 'mq2',
+    mqdefault: 'mq2', // 320 wide: small cards
+    hqdefault: 'hq2', // 480 wide
+    sddefault: 'sd2', // 640 wide: big cards
+    hq720: 'hq720_2', // 1280 wide
+    maxresdefault: 'hq720_2',
   };
+  // The frames to try for a picture of the size YouTube chose that is shown `shown`
+  // CSS pixels wide: the smallest one that still fills the place it is shown in, then the
+  // smaller ones. This matters a lot: the Home page asks for its largest picture (and
+  // gets it from YouTube made smaller), also for the small cards of three or more in a
+  // row. The full large frame for each of those was 40 to 110 KB where 5 to 15 KB do; a
+  // screen full of them came late and one after the other, a flicker while scrolling
+  // (measured 2026-12). `shown` 0 means not known: then the largest allowed.
+  function framesFor(size, shown) {
+    const top = LADDER.findIndex(([name]) => name === LARGEST[size]);
+    const needed = shown * (window.devicePixelRatio || 1) * 0.9;
+    let first = top;
+    for (let i = LADDER.length - 1; i > top; i--) {
+      if (LADDER[i][1] >= needed) { first = i; break; }
+    }
+    return LADDER.slice(first).map(([name]) => name);
+  }
   // The address of a video's picture: the video's id, and the name of the file.
   const PICTURE = /^https:\/\/i\d?\.ytimg\.com\/vi(?:_webp)?\/([\w-]{11})\/(\w+)\./;
   const THUMB = 'ytm-thumbnail-cover img, ytm-compact-thumbnail img, yt-thumbnail-view-model img';
-  const frames = new Map(); // "size id" -> address of the frame, null if there is none, or a promise while looking
-  const swapped = new WeakMap(); // an <img> -> { original, shown }
+  const frames = new Map(); // "frame's name, video's id" -> address of the frame, null if there is none, or a promise while looking
+  const swapped = new WeakMap(); // an <img> -> { original, shown, name: the frame's name it was chosen by }
   // Cards whose picture could not be judged yet (it is not in the page, or has no
   // address yet): the look at all cards tries these again.
   const unsettled = new WeakSet();
@@ -457,11 +477,23 @@
   // Which size a picture's file is. A picture that a channel is trying out has a longer
   // name, as "hqdefault_custom_2": that one is of the size "hqdefault".
   function sizeOf(name) {
-    return Object.keys(FRAMES).find((size) => name === size || name.startsWith(`${size}_`)) || '';
+    return Object.keys(LARGEST).find((size) => name === size || name.startsWith(`${size}_`)) || '';
   }
 
-  async function frameOf(id, size) {
-    for (const name of FRAMES[size]) {
+  // How wide a card's picture is shown, in CSS pixels; 0 if that cannot be told. Measured
+  // once for each card, and again after the layout may have changed (refit, below).
+  let widths = new WeakMap();
+  function shownWidth(el, img) {
+    let width = widths.get(el);
+    if (width === undefined) {
+      width = img ? Math.round(img.getBoundingClientRect().width) : 0;
+      if (width) widths.set(el, width);
+    }
+    return width || 0;
+  }
+
+  async function frameOf(id, names) {
+    for (const name of names) {
       const url = `https://i.ytimg.com/vi/${id}/${name}.jpg`;
       if (await loads(url)) return url;
     }
@@ -473,12 +505,15 @@
   // measured). Without more care every card would show YouTube's picture first and the
   // frame a moment later: a flicker all down the feed. So:
   //  - the frame of a card that is coming near is asked for before YouTube gives the
-  //    card's picture its address (in the size YouTube last chose for a card of that
-  //    build), so that it is known in time and goes in at once;
+  //    card's picture its address (by the size YouTube last chose for a card of that
+  //    build, and how wide this card's picture is shown), so that it is known in time and
+  //    goes in at once;
   //  - where it is not known in time, YouTube's picture is kept unseen until it is: the
   //    card shows its empty box for that moment, as with any picture that loads slowly.
   //    m-feeds.js has the style rule for the mark below; the rule ends the wait by itself
-  //    after 1.5 seconds, whatever happens here.
+  //    after 3 seconds, whatever happens here (the picture YouTube chose shows then, and the
+  //    frame takes its place when it comes: two pictures one after the other, so the wait
+  //    is long enough to make that rare).
   const HELD = 'ytc-frame-wait';
   const hold = (img, on) => { if (img.hasAttribute(HELD) !== on) img.toggleAttribute(HELD, on); };
   const sizeSeen = new Map(); // a card's element name -> the size YouTube last chose for such a card
@@ -486,10 +521,10 @@
   const asked = new WeakMap(); // a card -> the frame (its key) it is waiting for
 
   // Ask for a frame, once; the card is looked at again when the answer is in.
-  function ask(key, id, size, el) {
+  function ask(key, id, names, el) {
     let frame = frames.get(key);
     if (frame === undefined) {
-      frame = frameOf(id, size).then((url) => { frames.set(key, url); });
+      frame = frameOf(id, names).then((url) => { frames.set(key, url); });
       frames.set(key, frame);
     }
     if (!el || typeof frame === 'string' || frame === null || asked.get(el) === key) return;
@@ -500,7 +535,7 @@
     });
   }
 
-  // Cards that come within a screen and a half of what is showing.
+  // Cards that come within two screens of what is showing.
   const near = typeof IntersectionObserver === 'function' ? new IntersectionObserver((entries) => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
@@ -509,9 +544,12 @@
       const id = ahead.get(el);
       ahead.delete(el);
       const size = sizeSeen.get(el.localName);
-      if (id && size && (calmThumbs || calmThumbsSubs)) ask(`${size} ${id}`, id, size, null);
+      if (id && size && (calmThumbs || calmThumbsSubs)) {
+        const names = framesFor(size, shownWidth(el, el.querySelector(THUMB)));
+        ask(`${names[0]} ${id}`, id, names, null);
+      }
     }
-  }, { rootMargin: '150% 0px' }) : null;
+  }, { rootMargin: '200% 0px' }) : null;
 
   function lookAhead(el, id) {
     if (!near || ahead.get(el) === id) return;
@@ -547,7 +585,7 @@
       }
       return;
     }
-    const src = img.getAttribute('src') || '';
+    let src = img.getAttribute('src') || '';
     const mine = swapped.get(img);
     if (!wanted) {
       if (mine && src === mine.shown) img.setAttribute('src', mine.original);
@@ -557,7 +595,12 @@
       hold(img, false);
       return;
     }
-    if (mine && src === mine.shown) return; // still as left here
+    // A frame put here earlier is still in place. It stays, unless the card is shown in
+    // another size by now (other videos in a row, the phone turned): then the frame of
+    // the right size is looked for by the picture YouTube chose, as remembered, and the
+    // one in place keeps showing until that is known.
+    const kept = !!mine && src === mine.shown;
+    if (kept) src = mine.original;
     const m = PICTURE.exec(src);
     if (!m || m[1] !== facts.id) {
       unsettled.add(el); // no address yet, or not this video's picture
@@ -573,20 +616,41 @@
       return;
     }
     sizeSeen.set(el.localName, size);
-    const key = `${size} ${facts.id}`;
+    const names = framesFor(size, shownWidth(el, img));
+    if (kept && mine.name === names[0]) return; // still as left here
+    const key = `${names[0]} ${facts.id}`;
     const frame = frames.get(key);
-    if (frame === null) { // this video has no frames: its own picture shows
+    if (frame === null) { // this video has no frames (of this size or smaller): what shows stays
       hold(img, false);
       return;
     }
     if (typeof frame === 'string') {
-      swapped.set(img, { original: src, shown: frame });
+      swapped.set(img, { original: src, shown: frame, name: names[0] });
       img.setAttribute('src', frame);
       hold(img, false);
       return;
     }
-    hold(img, true);
-    ask(key, facts.id, size, el);
+    if (!kept) hold(img, true);
+    ask(key, facts.id, names, el);
+  }
+
+  // The layout may have changed (other settings, the phone turned): every card's picture
+  // is measured again, a moment later, when the page has taken its new shape, and a frame
+  // that is now too small or too large for its place is exchanged.
+  let refitTimer = 0;
+  function refit() {
+    if (refitTimer) clearTimeout(refitTimer);
+    refitTimer = setTimeout(() => {
+      refitTimer = 0;
+      widths = new WeakMap();
+      if (!(calmThumbs || calmThumbsSubs)) return;
+      for (const el of document.querySelectorAll(CARDS)) {
+        const last = seen.get(el);
+        if (!last || last.facts.ad || NO_FACE.has(el.localName)) continue;
+        const on = calmThumbs === calmThumbsSubs ? calmThumbs : (el.closest(SUBS_PAGE) ? calmThumbsSubs : calmThumbs);
+        try { calmThumb(el, last.facts, on); } catch (error) { /* one card must not stop the others */ }
+      }
+    }, 500);
   }
 
   // ---- marking the cards ----
@@ -997,7 +1061,15 @@
 
   readSettings();
   readLists();
-  document.addEventListener('ytc-settings', () => { readSettings(); watch(); lookAll(); });
+  document.addEventListener('ytc-settings', () => { readSettings(); watch(); lookAll(); refit(); });
+  // (Only a new width changes how wide a picture is shown: a browser's own bar sliding
+  // in or out changes the height alone.)
+  let widthNow = window.innerWidth;
+  window.addEventListener('resize', () => {
+    if (window.innerWidth === widthNow) return;
+    widthNow = window.innerWidth;
+    refit();
+  });
   document.addEventListener('ytc-lists', () => { readLists(); lookAll(); });
   // The mobile site's own signs that it starts to move to another page, and has finished.
   window.addEventListener('state-navigatestart', () => { moving = performance.now(); });

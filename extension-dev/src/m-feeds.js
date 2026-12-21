@@ -429,7 +429,7 @@
   // YouTube's own picture unseen for that moment (the card's box stays), so that the two
   // pictures do not show one after the other. The wait ends by itself after FRAME_WAIT_MS.
   // m-cards.js never marks the picture of an ad.
-  const FRAME_WAIT_MS = 1500;
+  const FRAME_WAIT_MS = 3000;
   const FRAME_WAIT_CSS = '@keyframes ytc-frame-wait{from{visibility:hidden}to{visibility:hidden}}\n'
     + `img[ytc-frame-wait]{animation:ytc-frame-wait ${FRAME_WAIT_MS}ms step-end}\n`;
 
