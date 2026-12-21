@@ -84,12 +84,64 @@ Copy and paste these into the store forms.
 
 **Screenshots:** optional. They can be added later.
 
-## Chrome Web Store (later)
+## Chrome Web Store
+
+Dashboard: https://chrome.google.com/webstore/devconsole (sign in with the apps' Google
+account, one-time registration fee).
 
 **File to upload:** `dist\yt-customizer-0.1.0-chromium.zip`
 
-The name, summary (first 132 characters) and description above can be reused.
-"Single purpose": customizing the layout and look of YouTube pages.
-Permission reason for "storage": saving the user's settings.
-Host access to youtube.com: the content scripts change the page's layout there.
-"Remote code": none. "Data usage": no user data collected.
+### Store listing tab
+
+- **Description:** the plain-text description from the Firefox part above (the one with
+  the • bullets). This store shows no bold or lists, so paste it as it is.
+- **Category:** Functionality & UI
+- **Language:** English
+- **Store icon:** `extension-dev\icons\icon-128.png`
+- **Screenshots** (1280×800): the four files in `store\screenshots\`, in their numbered order.
+- **Small promo tile** (440×280): `store\promo-440x280.png`
+- **Marquee promo tile:** leave empty.
+- **Official URL:** None
+- **Homepage URL:** https://yt-customizer.pages.dev
+- **Support URL:** https://github.com/tenebris-collective/yt-customizer/issues
+- **Mature content:** No
+
+(The name and the one-line summary come from the package and cannot be typed here.)
+
+### Privacy tab
+
+**Single purpose**
+
+    YT Customizer changes the layout and look of YouTube pages for the user: how many videos fit in a row, which parts of the page are shown, and the player's default settings.
+
+**Justification for "storage"**
+
+    Saves the user's own settings, presets and block lists in the browser so they are still there the next time YouTube is opened.
+
+**Justification for host permission** (youtube.com)
+
+    The extension's content scripts run only on www.youtube.com and m.youtube.com, where they change the page's layout and hide the parts the user switched off. It runs on no other site.
+
+**Are you using remote code?** No, I am not using remote code.
+
+**Data usage:** tick none of the data boxes. Tick all three statements at the bottom
+(no selling of data, no use for unrelated purposes, no use for creditworthiness).
+
+**Privacy policy URL**
+
+    https://yt-customizer.pages.dev/#privacy
+
+### Distribution tab
+
+- **Payments:** Free of charge
+- **Visibility:** Public
+- **Regions:** All regions
+
+### Account tab (before the first submission)
+
+- **Publisher name:** Tenebris Collective
+- **Contact email:** tenebris.collective@gmail.com (Google sends a mail to verify it)
+- **Trader / non-trader:** Google asks this because of an EU law. A "trader" is someone
+  acting as a business; Google then shows that business's address and phone number on the
+  store page. A hobby project with voluntary donations is normally declared as
+  **non-trader**, but the declaration is yours to make.
