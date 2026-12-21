@@ -137,9 +137,12 @@ its own copy of the extension, so the owner's browser can stay in test mode. A r
 build cannot be looked into with `gv.mjs`: test it on the emulator with taps and pictures
 of the signed-out app.
 
-**Test copy:** while `SUPPORT_TEST = true` or `SUPPORT_URL` is the placeholder in
-`src\settings.js`, `package.mjs` writes no store zips and the `full` app refuses to build.
-Before anything goes to other people: real donation address, `SUPPORT_TEST = false`.
+**Test mode** (`SUPPORT_TEST = true` in `src\settings.js`) is the owner's wish for their own
+browser, so it stays on in the source. What other people get always has it off:
+`package.mjs` switches it off inside the store zips, and the `pub` app build inside its
+copy. The unpacked folders (`dist\chromium\`, the owner's Brave) keep it as it is. Without
+the real donation address no store zip is made, and the `full` app still refuses to build
+from a test copy.
 
 ## Security notes
 

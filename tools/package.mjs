@@ -165,16 +165,29 @@ const packages = {
   })),
 };
 
-// A test copy (the donation reminders in test mode, or with the placeholder address: see
-// "asking for support" in src\settings.js) is for trying out only. It still goes into the
-// unpacked folders, but no package for a store is made from it, and one made earlier is
-// taken away so that it cannot be uploaded by mistake.
+// The donation reminders ("asking for support" in src\settings.js) and the packages:
+//  - Test mode (SUPPORT_TEST = true) is for trying out. The unpacked folders get the files
+//    as they are, so the browser that loads dist\chromium can stay in test mode. A package
+//    for a store ALWAYS has test mode switched off, in its own copy of settings.js.
+//  - Without the real donation address (empty, or the placeholder) no package for a store
+//    is made at all, and one made earlier is taken away so that it cannot be uploaded by
+//    mistake.
 const settingsText = read('src/settings.js').toString('utf8');
-const testCopy = /const SUPPORT_TEST = true\b/.test(settingsText) || /const SUPPORT_URL = 'https:\/\/ko-fi\.com\/'/.test(settingsText);
+const testCopy = /const SUPPORT_URL = '(https:\/\/ko-fi\.com\/)?'/.test(settingsText);
+const testMode = /const SUPPORT_TEST = true\b/.test(settingsText);
+const storeSettings = settingsText.replace('const SUPPORT_TEST = true;', 'const SUPPORT_TEST = false;');
+if (!testCopy && !storeSettings.includes('const SUPPORT_TEST = false;')) {
+  console.error('SUPPORT_TEST was not found in src/settings.js as expected: test mode could not be switched off for the store packages. Nothing written.');
+  process.exit(1);
+}
+const forStore = (entries) => entries.map((entry) => (entry.name === 'src/settings.js'
+  ? { name: entry.name, data: Buffer.from(storeSettings, 'utf8') }
+  : entry));
 
 fs.mkdirSync(DIST, { recursive: true });
 console.log(`from ${path.relative(ROOT, SOURCE)}\\ , version ${manifest.version}, ${files.length} files`);
-if (testCopy) console.log('TEST COPY (donation reminders in test mode or with the placeholder address): no store packages');
+if (testCopy) console.log('NO DONATION ADDRESS (empty or the placeholder): no store packages');
+else if (testMode) console.log('test mode is on in the source: switched OFF in the store packages, left on in the unpacked folders');
 for (const [kind, entries] of Object.entries(packages)) {
   const zipPath = path.join(DIST, `yt-customizer-${manifest.version}-${kind}.zip`);
   if (testCopy) {
@@ -183,7 +196,7 @@ for (const [kind, entries] of Object.entries(packages)) {
       console.log(`removed ${path.relative(ROOT, zipPath)}`);
     }
   } else {
-    const zip = makeZip(entries);
+    const zip = makeZip(forStore(entries));
     fs.writeFileSync(zipPath, zip);
     console.log(`wrote ${path.relative(ROOT, zipPath)}  ${(zip.length / 1024).toFixed(1)} KB`);
   }

@@ -204,6 +204,9 @@ async function start() {
   const child = spawn(FIREFOX, ['-headless', '-no-remote', '-profile', PROFILE, '-marionette', '-remote-allow-system-access', '--window-size=1400,1000'], {
     detached: true,
     stdio: 'ignore',
+    // (Firefox 162 wants this beside the -remote-allow-system-access switch, or the
+    // "chrome" commands below are refused.)
+    env: { ...process.env, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: '1' },
   });
   child.unref();
   let m = null;
