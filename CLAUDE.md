@@ -141,8 +141,8 @@ of the signed-out app.
 browser, so it stays on in the source. What other people get always has it off:
 `package.mjs` switches it off inside the store zips, and the `pub` app build inside its
 copy. The unpacked folders (`dist\chromium\`, the owner's Brave) keep it as it is. Without
-the real donation address no store zip is made, and the `full` app still refuses to build
-from a test copy.
+the real donation address no store zip is made. The `full` app (the owner's own, on their
+phone) gets the same treatment as `pub`: test mode off in its copy.
 
 ## Security notes
 

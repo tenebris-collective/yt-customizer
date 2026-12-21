@@ -54,6 +54,7 @@
     { id: 'related', area: 'video', label: 'Recommendations beside the video', phoneLabel: 'Recommendations under the video' },
     { id: 'comments', area: 'video', label: 'Comments' },
     { id: 'endScreen', area: 'video', label: 'Suggestions when a video ends' },
+    { id: 'watchGames', area: 'video', label: 'Games under the video', hint: 'YouTube’s “Watch and play” shelf of small games. It shows only now and then.', desktop: false },
     { id: 'liveChat', area: 'video', label: 'Live chat', phone: false },
     { id: 'openApp', area: 'top', label: '“Open App” button', hint: 'YouTube’s button in the top bar of a video’s page that sends you to its own app.', desktop: false },
     { id: 'topVoice', area: 'top', label: 'Voice search button', hint: 'The microphone beside the search box.', phone: false },
@@ -140,7 +141,7 @@
       what: 'Like “Normal”, and without Shorts, “Most relevant” and upcoming videos in Subscriptions, recommendations beside or after a video, and comments.',
       whatPhone: 'Like “Normal”, and without Shorts, “Most relevant” and upcoming videos in Subscriptions, recommendations under or after a video, and comments.',
       apply: readySetup(
-        ['homeShorts', 'homeShelves', 'subsShorts', 'subsRelevant', 'subsUpcoming', 'searchShorts', 'hoverLabels', 'related', 'comments', 'endScreen', 'notifCount'],
+        ['homeShorts', 'homeShelves', 'subsShorts', 'subsRelevant', 'subsUpcoming', 'searchShorts', 'hoverLabels', 'related', 'comments', 'endScreen', 'watchGames', 'notifCount'],
         ['home', 'shorts', 'shortsSubs', 'yourChannel', 'playlists', 'liked', 'yourVideos', 'downloads', 'channels'],
       ),
     },
@@ -150,9 +151,9 @@
       name: 'Normal',
       color: 'blue',
       what: 'A tidy YouTube with everything still there: the short side panel, 7 videos in a row, real frames as pictures, titles in normal case, watched videos dimmed, theater mode, no autoplay, no number on the bell.',
-      whatPhone: 'A tidy YouTube with everything still there: real frames as pictures, titles in normal case, watched videos dimmed, no autoplay, no number on the bell.',
+      whatPhone: 'A tidy YouTube with everything still there: real frames as pictures, titles in normal case, watched videos dimmed, no autoplay, no games shelf under a video, no number on the bell.',
       apply: readySetup(
-        ['hoverLabels', 'endScreen', 'notifCount'],
+        ['hoverLabels', 'endScreen', 'watchGames', 'notifCount'],
         ['home', 'yourChannel', 'playlists', 'liked', 'yourVideos', 'downloads', 'channels'],
       ),
     },

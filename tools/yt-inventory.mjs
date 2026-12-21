@@ -839,6 +839,14 @@ export const CHECKS = [
     uses: ['section-identifier="related-items"', "'ytm-single-column-watch-next-results-renderer'"],
   },
   {
+    id: 'p-watch-games',
+    site: 'phone', page: 'watch', signedIn: false, feature: 'watchGames',
+    files: ['m-watch.js'], breaks: 'silent',
+    what: 'The "Watch and play" shelf under a video holds mini-game-card-view-model cards and stands as one child of a lazy-list (or is one of the known shelf elements). It shows only now and then.',
+    test: String.raw`(() => { const below = document.querySelector('ytm-single-column-watch-next-results-renderer'); if (!below) return 'no ytm-single-column-watch-next-results-renderer'; const card = below.querySelector('mini-game-card-view-model'); if (!card) return 'skip: no games shelf under this video this time'; return card.closest('lazy-list > *, ytm-rich-section-renderer, ytm-rich-shelf-renderer, ytm-shelf-renderer, ytm-horizontal-card-list-renderer, grid-shelf-view-model') ? true : 'game cards under the video are in no lazy-list and in no known shelf'; })()`,
+    uses: ["'mini-game-card-view-model'", 'lazy-list>:has(${GAME})'],
+  },
+  {
     id: 'p-watch-comments',
     site: 'phone', page: 'watch', signedIn: false, feature: 'comments',
     files: ['m-watch.js'], breaks: 'silent',

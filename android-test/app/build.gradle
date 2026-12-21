@@ -132,14 +132,9 @@ abstract class PrepareExtension extends DefaultTask {
     @Input
     abstract Property<String> getGeckoId()
 
-    // The real app is not built from a test copy of the extension (the donation reminders
-    // in test mode or with the placeholder address: "asking for support" in src\settings.js).
-    @Input
-    abstract Property<Boolean> getRefuseTestCopy()
-
-    // The app that other people get: the donation reminders' test mode is switched off in
-    // the copy (so the owner can keep it on in their own browser), and a copy without the
-    // real donation address is refused.
+    // The real apps (the owner's own and the one other people get): the donation
+    // reminders' test mode is switched off in the copy (so the owner can keep it on in
+    // their own browser), and a copy without the real donation address is refused.
     @Input
     abstract Property<Boolean> getPublicCopy()
 
@@ -149,13 +144,6 @@ abstract class PrepareExtension extends DefaultTask {
     @TaskAction
     void run() {
         File from = source.get().asFile
-        if (refuseTestCopy.get()) {
-            String settings = new File(from, 'src/settings.js').getText('UTF-8')
-            if (settings.contains('const SUPPORT_TEST = true') || settings.contains("const SUPPORT_URL = 'https://ko-fi.com/'")) {
-                throw new GradleException("${from} is a test copy (donation reminders in test mode or with the placeholder address): " +
-                        'the real app is not built from it. Set SUPPORT_URL and SUPPORT_TEST in src\\settings.js, publish, then build again.')
-            }
-        }
         File to = new File(outputDir.get().asFile, 'extension')
         to.deleteDir()
         from.eachFileRecurse { File f ->
@@ -169,11 +157,11 @@ abstract class PrepareExtension extends DefaultTask {
             File settingsFile = new File(to, 'src/settings.js')
             String text = settingsFile.getText('UTF-8')
             if (text.contains("const SUPPORT_URL = 'https://ko-fi.com/'") || text.contains("const SUPPORT_URL = ''")) {
-                throw new GradleException("${from} has no real donation address (SUPPORT_URL in src\\settings.js): the public app is not built from it.")
+                throw new GradleException("${from} has no real donation address (SUPPORT_URL in src\\settings.js): the real app is not built from it.")
             }
             text = text.replace('const SUPPORT_TEST = true;', 'const SUPPORT_TEST = false;')
             if (!text.contains('const SUPPORT_TEST = false;')) {
-                throw new GradleException("${from}: SUPPORT_TEST was not found in src\\settings.js as expected, so test mode could not be switched off for the public app.")
+                throw new GradleException("${from}: SUPPORT_TEST was not found in src\\settings.js as expected, so test mode could not be switched off for the real app.")
             }
             settingsFile.setText(text, 'UTF-8')
         }
@@ -199,8 +187,7 @@ androidComponents {
         def task = tasks.register("prepare${variant.name.capitalize()}Extension", PrepareExtension) {
             source.set(rootProject.layout.projectDirectory.dir(folder))
             geckoId.set(geckoExtensionId)
-            refuseTestCopy.set(variant.flavorName == 'full')
-            publicCopy.set(variant.flavorName == 'pub')
+            publicCopy.set(variant.flavorName in ['full', 'pub'])
         }
         variant.sources.assets.addGeneratedSourceDirectory(task, { it.outputDir })
     }

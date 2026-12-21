@@ -3,7 +3,8 @@
 //
 // In this file:
 //  - the parts of a video page that can be switched off (recommendations, comments, the
-//    suggestion at the end of a video, the number on the bell), as style rules;
+//    shelf of games, the suggestion at the end of a video, the number on the bell), as
+//    style rules;
 //  - the style rules that show, hide and order the buttons of the bottom bar, once m-bar.js
 //    has named them, and what became of the bar and of the logo, for the settings page;
 //  - the small gear in YouTube's top bar that opens the settings.
@@ -75,6 +76,9 @@
   // The panel the comments open in, and the list of comments inside it.
   const COMMENTS_PANEL = 'ytm-engagement-panel-section-list-renderer.engagement-panel-comments-section';
 
+  // A card of one of YouTube's small games ("Playables"), as on its games page.
+  const GAME = 'mini-game-card-view-model';
+
   // A link that opens YouTube's own Android app.
   const APP_LINK = 'a[href^="intent:"][href*="com.google.android.youtube"]';
 
@@ -102,6 +106,17 @@
       `${BELOW} ytm-comments-entry-point-header-renderer`,
       `${BELOW} ytm-comment-section-renderer`,
       `body:not(.page-shorts) ${COMMENTS_PANEL} .engagement-panel-content-wrapper>ytm-section-list-renderer`,
+    ),
+    // YouTube's shelf of small games under a video ("Watch and play", with a "Play"
+    // button on each card). It shows only now and then, and never showed signed out while
+    // this was written, so it is known by the game cards in it and not by its own name:
+    // whatever stands in a list under the player and holds game cards goes, and the block
+    // around it where that is the only thing in the block. Last, the shelves YouTube's
+    // page data can hold game cards in, should one stand outside a list.
+    watchGames: gone(
+      `${BELOW} lazy-list>:has(${GAME})${NO_AD}`,
+      `${BELOW} ytm-item-section-renderer:has(>lazy-list>:only-child ${GAME}):not(:has(>:not(lazy-list)))${NO_AD}`,
+      `${BELOW} :is(ytm-rich-section-renderer,ytm-rich-shelf-renderer,ytm-shelf-renderer,ytm-horizontal-card-list-renderer,grid-shelf-view-model):has(${GAME})${NO_AD}`,
     ),
     // When a video ends and autoplay is on, the mobile player shows the next video with a
     // countdown ("Up next in 8") and the buttons "Cancel" and "Play now". The picture and
