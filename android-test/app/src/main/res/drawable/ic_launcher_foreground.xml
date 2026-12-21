@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher icon's picture: a red plate with the six tiles of the extension's icon
+     (icons/icon-128.png) on it, drawn for Android's adaptive icons (108 x 108, the middle
+     66 always shows). The user asked for this look on 2026-12-20. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FF0033" android:pathData="M37.00,34.50h34.00a11.0,11.0 0 0 1 11.0,11.0v17.00a11.0,11.0 0 0 1 -11.0,11.0h-34.00a11.0,11.0 0 0 1 -11.0,-11.0v-17.00a11.0,11.0 0 0 1 11.0,-11.0z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M35.70,44.00h6.60a2.2,2.2 0 0 1 2.2,2.2v3.60a2.2,2.2 0 0 1 -2.2,2.2h-6.60a2.2,2.2 0 0 1 -2.2,-2.2v-3.60a2.2,2.2 0 0 1 2.2,-2.2z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M50.70,44.00h6.60a2.2,2.2 0 0 1 2.2,2.2v3.60a2.2,2.2 0 0 1 -2.2,2.2h-6.60a2.2,2.2 0 0 1 -2.2,-2.2v-3.60a2.2,2.2 0 0 1 2.2,-2.2z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M65.70,44.00h6.60a2.2,2.2 0 0 1 2.2,2.2v3.60a2.2,2.2 0 0 1 -2.2,2.2h-6.60a2.2,2.2 0 0 1 -2.2,-2.2v-3.60a2.2,2.2 0 0 1 2.2,-2.2z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M35.70,56.00h6.60a2.2,2.2 0 0 1 2.2,2.2v3.60a2.2,2.2 0 0 1 -2.2,2.2h-6.60a2.2,2.2 0 0 1 -2.2,-2.2v-3.60a2.2,2.2 0 0 1 2.2,-2.2z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M50.70,56.00h6.60a2.2,2.2 0 0 1 2.2,2.2v3.60a2.2,2.2 0 0 1 -2.2,2.2h-6.60a2.2,2.2 0 0 1 -2.2,-2.2v-3.60a2.2,2.2 0 0 1 2.2,-2.2z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M65.70,56.00h6.60a2.2,2.2 0 0 1 2.2,2.2v3.60a2.2,2.2 0 0 1 -2.2,2.2h-6.60a2.2,2.2 0 0 1 -2.2,-2.2v-3.60a2.2,2.2 0 0 1 2.2,-2.2z" />
+</vector>

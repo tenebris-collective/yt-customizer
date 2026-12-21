@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YT Customizer</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <!-- One page for two places: the popup of a desktop browser, and a full page on a phone
+       (YouTube's mobile site, in the app or a mobile browser). data-only="desktop" / "phone"
+       marks what shows in only one of them; "app" what shows only inside the app. -->
+  <header>
+    <img src="../icons/icon-48.png" alt="" width="24" height="24">
+    <h1>YT Customizer</h1>
+  </header>
+
+  <!-- One tab per group of settings; popup.js shows the panel of the chosen tab. -->
+  <nav class="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="layout">Layout</button>
+    <button type="button" role="tab" data-tab="feeds">Feeds</button>
+    <button type="button" role="tab" data-tab="look">Look</button>
+    <button type="button" role="tab" data-tab="block">Block</button>
+    <button type="button" role="tab" data-tab="side"><span data-only="desktop">Panel</span><span data-only="phone">Bars</span></button>
+    <button type="button" role="tab" data-tab="video">Video</button>
+    <button type="button" role="tab" data-tab="more">Presets</button>
+  </nav>
+
+  <div class="panel" role="tabpanel" data-panel="layout" hidden>
+    <section>
+      <h2>Videos per row</h2>
+      <div class="row">
+        <label for="home">Home</label>
+        <input type="range" id="home" data-page="home" min="0" step="1">
+        <output for="home"></output>
+      </div>
+      <div class="row">
+        <label for="subscriptions">Subscriptions</label>
+        <input type="range" id="subscriptions" data-page="subscriptions" min="0" step="1">
+        <output for="subscriptions"></output>
+      </div>
+      <div class="row">
+        <label for="channel">Channel pages</label>
+        <input type="range" id="channel" data-page="channel" min="0" step="1">
+        <output for="channel"></output>
+      </div>
+      <div class="row">
+        <label for="search">Search results</label>
+        <input type="range" id="search" data-page="search" min="0" step="1">
+        <output for="search"></output>
+      </div>
+      <div class="row" data-only="phone">
+        <label for="shorts-subs">Sub Shorts</label>
+        <input type="range" id="shorts-subs" data-page="shortsSubs" min="0" step="1">
+        <output for="shorts-subs"></output>
+      </div>
+      <p class="hint" data-only="desktop">Auto lets YouTube choose. Search results are a list until you pick a number.</p>
+      <p class="hint" data-only="phone">Auto leaves YouTube’s own layout: one video per row on an upright phone, two Shorts per row.</p>
+      <p class="notice" id="layout-note" hidden>Rows not changed here. The extension needs an update.</p>
+      <p class="notice" id="backup" hidden><strong>Backup mode here.</strong> Rows can be less tidy until an update.</p>
+      <p class="notice" id="search-note" hidden>Search grid not shown here. The extension needs an update.</p>
+    </section>
+    <section data-only="phone">
+      <label class="toggle main">
+        <span>Back returns to the same place</span>
+        <input type="checkbox" class="switch" id="keep-place">
+      </label>
+      <p class="hint">After a video, Back shows the feed where you left it. Switched off, YouTube starts the page from the top again.</p>
+    </section>
+    <section data-only="desktop">
+      <h2>All subscriptions page</h2>
+      <label class="toggle">
+        <span>Channels as a grid</span>
+        <input type="checkbox" class="switch" id="channels-grid">
+      </label>
+      <div class="row">
+        <label for="channels-per-row">Per row</label>
+        <input type="range" id="channels-per-row" min="0" step="1">
+        <output for="channels-per-row"></output>
+      </div>
+      <p class="hint">With the tidy side panel on, the “Subscriptions” title above your channels opens this page.</p>
+      <p class="notice" id="channels-note" hidden>Grid not shown here. The extension needs an update.</p>
+    </section>
+    <section data-only="start">
+      <h2>Start page</h2>
+      <div class="row choice">
+        <label for="start-page"><span data-only="desktop">YouTube opens on</span><span data-only="phone">The app opens on</span></label>
+        <select id="start-page">
+          <option value="home">Home</option>
+          <option value="subscriptions">Subscriptions</option>
+        </select>
+      </div>
+      <p class="hint" data-only="desktop">For when you open youtube.com by its address, a bookmark or a link from another site. YouTube’s own Home button still opens Home.</p>
+      <p class="hint" data-only="phone">The page that shows when the app starts.</p>
+    </section>
+  </div>
+
+  <div class="panel" role="tabpanel" data-panel="feeds" hidden>
+    <!-- popup.js fills these lists in from PARTS in settings.js: one switch per part. -->
+    <section>
+      <h2>Show on Home</h2>
+      <div class="parts two" data-area="home"></div>
+    </section>
+    <section>
+      <h2>Show on Subscriptions</h2>
+      <div class="parts two" data-area="subs"></div>
+    </section>
+    <section>
+      <h2>Show elsewhere</h2>
+      <div class="parts two" data-area="other"></div>
+      <p class="hint">Switch a part off to hide it. Ads are never hidden.</p>
+      <p class="notice" id="feeds-note" hidden>Shorts still show here. The extension needs an update.</p>
+    </section>
+    <section>
+      <label class="toggle">
+        <span>Mark ads and added shelves in search</span>
+        <input type="checkbox" class="switch" id="mark-search">
+      </label>
+      <p class="hint">A red bracket beside them. Nothing is hidden.</p>
+    </section>
+  </div>
+
+  <div class="panel" role="tabpanel" data-panel="look" hidden>
+    <section>
+      <h2>Watched videos</h2>
+      <div class="row choice">
+        <label for="watched-mode">On Home and Subscriptions</label>
+        <select id="watched-mode">
+          <option value="show">Show</option>
+          <option value="dim">Dim</option>
+          <option value="hide">Hide</option>
+        </select>
+      </div>
+      <div class="row" id="watched-from-row">
+        <label for="watched-from">Watched from</label>
+        <input type="range" id="watched-from" min="10" max="100" step="10">
+        <output for="watched-from"></output>
+      </div>
+      <p class="hint">How much of a video you must have seen for it to count as watched.</p>
+    </section>
+    <section data-only="desktop">
+      <h2>Previews</h2>
+      <label class="toggle" title="The small player that starts when the pointer rests on a video. This is YouTube’s own “Video previews” setting, kept in this browser.">
+        <span>Play a preview on hover</span>
+        <input type="checkbox" class="switch" id="previews">
+      </label>
+      <div class="parts" data-area="previews"></div>
+      <p class="notice" id="previews-note" hidden>Reload the page to apply. <button type="button" class="link" id="previews-reload">Reload now</button></p>
+    </section>
+    <section>
+      <h2>Calmer look</h2>
+      <label class="toggle" title="A title that SHOUTS IN CAPITALS is shown in normal case. Short forms like NASA stay.">
+        <span>Titles in normal case</span>
+        <input type="checkbox" class="switch" id="calm-titles">
+      </label>
+      <label class="toggle" title="The picture a channel made for its video is replaced by a frame from the middle of the video, which YouTube makes itself. On Home, in search, on channel pages and beside a video.">
+        <span>Real frames as pictures</span>
+        <input type="checkbox" class="switch" id="calm-thumbs">
+      </label>
+      <label class="toggle" title="The same on the Subscriptions page. Leave it off to keep the pictures that the channels you subscribe to made themselves.">
+        <span>Real frames on the Subscriptions page</span>
+        <input type="checkbox" class="switch" id="calm-thumbs-subs">
+      </label>
+      <p class="hint">A frame from the video in place of the made-up picture. The first switch is for every page except Subscriptions.</p>
+    </section>
+  </div>
+
+  <div class="panel" role="tabpanel" data-panel="block" hidden>
+    <section>
+      <h2>Blocked channels</h2>
+      <form class="add" id="channel-form">
+        <input type="text" id="channel-input" placeholder="@handle, channel address or name" autocomplete="off" spellcheck="false">
+        <button type="submit">Block</button>
+      </form>
+      <button type="button" class="wide" id="block-here" hidden></button>
+      <ul class="list" id="blocked-channels"></ul>
+    </section>
+    <section>
+      <h2>Blocked words</h2>
+      <form class="add" id="word-form">
+        <input type="text" id="word-input" placeholder="word or phrase in a title" autocomplete="off" spellcheck="false">
+        <button type="submit">Block</button>
+      </form>
+      <ul class="chips" id="blocked-words"></ul>
+      <p class="hint">Their videos are not shown on Home, Subscriptions, in search and <span data-only="desktop">beside</span><span data-only="phone">under</span> a video. A word also matches inside longer words. Ads are never hidden.</p>
+    </section>
+  </div>
+
+  <div class="panel" role="tabpanel" data-panel="side" hidden>
+    <section data-only="phone">
+      <label class="toggle main">
+        <span>Choose the bottom bar’s buttons</span>
+        <input type="checkbox" class="switch" id="bar-on">
+      </label>
+      <p class="hint">The bar at the bottom of YouTube then shows the buttons switched on here, and no others.</p>
+      <!-- One switch per button; popup.js fills this in from BAR_BUTTONS in settings.js. -->
+      <div class="buttons" id="bar-buttons"></div>
+      <p class="notice" id="bar-note" hidden></p>
+    </section>
+    <section data-only="desktop">
+      <label class="toggle main">
+        <span>Tidy side panel</span>
+        <input type="checkbox" class="switch" id="sidebar-on">
+      </label>
+      <p class="hint">Subscriptions and the “You” buttons move to the top, the rest goes. Same in the collapsed panel.</p>
+      <h3>Buttons at the top</h3>
+      <!-- One switch per button; popup.js fills this in from the list in settings.js. -->
+      <div class="buttons" id="sidebar-buttons"></div>
+      <h3>Your channels under the buttons</h3>
+      <div class="buttons pair" id="sidebar-list">
+        <label class="toggle" title="Switch off to take the list of your subscribed channels out of the panel.">
+          <span>Show the list</span>
+          <input type="checkbox" class="switch" id="sidebar-channels">
+        </label>
+        <label class="toggle" title="Shows as many channels as fit the window and no more, so the panel has nothing to scroll. YouTube shows 7.">
+          <span>Fill free space</span>
+          <input type="checkbox" class="switch" id="sidebar-fill">
+        </label>
+      </div>
+      <label class="toggle" id="sidebar-footer-row" title="The links at the bottom of YouTube’s side panel: About, Copyright, Terms, Privacy and the like.">
+        <span>YouTube’s small print under the panel</span>
+        <input type="checkbox" class="switch" id="sidebar-footer">
+      </label>
+      <p class="notice" id="sidebar-note" hidden></p>
+    </section>
+    <section>
+      <label class="toggle main">
+        <span>YouTube logo opens Subscriptions</span>
+        <input type="checkbox" class="switch" id="logo-subs">
+      </label>
+      <p class="hint">The logo in the top left corner. It opens Home otherwise.</p>
+      <p class="notice" id="logo-note" hidden>Logo not changed here. The extension needs an update.</p>
+    </section>
+    <section>
+      <h2>Top bar</h2>
+      <div class="parts" data-area="top"></div>
+    </section>
+    <section data-only="phone">
+      <label class="toggle main">
+        <span>Settings button in YouTube’s top bar</span>
+        <input type="checkbox" class="switch" id="gear">
+      </label>
+      <p class="hint">The small gear beside the search button; it opens this page.<span data-only="app"> Without it: press and hold the app’s icon, then choose Settings.</span></p>
+    </section>
+  </div>
+
+  <div class="panel" role="tabpanel" data-panel="video" hidden>
+    <section>
+      <h2>Show on the video page</h2>
+      <div class="parts" data-area="video"></div>
+      <p class="hint" data-only="desktop">Without recommendations the video moves to the middle and gets the free room.</p>
+    </section>
+    <section>
+      <h2>Player</h2>
+      <div class="row choice">
+        <label for="speed">Start speed</label>
+        <select id="speed"></select>
+      </div>
+      <label class="toggle" title="A speed you pick while watching is kept for that channel, on this device. Other channels start with the start speed above.">
+        <span>Keep a speed per channel</span>
+        <input type="checkbox" class="switch" id="per-channel">
+      </label>
+      <div class="row choice">
+        <label for="quality">Picture quality</label>
+        <select id="quality"></select>
+      </div>
+      <label class="toggle" data-only="desktop" title="Every video opens in the wide view. You can still leave it for a single video. After you switch this off, YouTube keeps the wide view until you press the player’s theater button once.">
+        <span>Open in theater mode</span>
+        <input type="checkbox" class="switch" id="theater">
+      </label>
+      <label class="toggle" title="Switches off YouTube’s own autoplay switch in the player. Playlists still play on.">
+        <span>Stop autoplay of the next video</span>
+        <input type="checkbox" class="switch" id="no-autoplay">
+      </label>
+      <label class="toggle" title="YouTube pauses long listening with the question “Video paused. Continue watching?”. With this on it does not.">
+        <span>No “Continue watching?” pause</span>
+        <input type="checkbox" class="switch" id="no-pause">
+      </label>
+    </section>
+  </div>
+
+  <div class="panel" role="tabpanel" data-panel="more" hidden>
+    <section>
+      <label class="toggle main">
+        <span>Preset buttons</span>
+        <input type="checkbox" class="switch" id="presets-on">
+      </label>
+      <p class="hint">Small round buttons in YouTube’s top bar, <span data-only="desktop">left of “Create”</span><span data-only="phone">left of the settings button</span>. One tap puts a preset on; a second tap on the same button goes back to how it was.</p>
+      <div id="presets-body">
+        <div class="row">
+          <label for="presets-count">How many</label>
+          <input type="range" id="presets-count" min="1" step="1">
+          <output for="presets-count"></output>
+        </div>
+        <!-- One block per preset; popup.js fills this in. -->
+        <div id="preset-list"></div>
+        <p class="hint">Set the other tabs the way you want, then press “Save here” on a preset: that saves every setting in it, also over a ready-made one. An empty preset has no button on YouTube.<span data-only="desktop"> The name shows when the pointer rests on the button.</span></p>
+      </div>
+      <p class="notice" id="preset-note" hidden><span id="preset-text"></span> <button type="button" class="link" id="preset-undo">Undo</button></p>
+    </section>
+    <section>
+      <h2>Start over</h2>
+      <div class="actions">
+        <button type="button" id="preset-reset" title="Every setting back to how YouTube is without this extension, and the two ready-made presets back as they came. Your other presets and the block lists stay.">Reset all</button>
+      </div>
+    </section>
+    <section>
+      <h2>Backup</h2>
+      <div class="actions">
+        <button type="button" id="backup-save">Save to file</button>
+        <button type="button" id="backup-load">Load from file…</button>
+      </div>
+      <input type="file" id="backup-file" accept=".json,application/json" hidden>
+      <p class="hint">All settings, the presets and the block lists in one file, to keep or to move to another browser or device.</p>
+      <p class="notice" id="backup-note" hidden></p>
+    </section>
+    <section data-only="app">
+      <h2>This app</h2>
+      <button type="button" class="wide" id="open-extensions">Extensions…</button>
+      <p class="hint">Add browser extensions of your own choice, as in any browser.</p>
+    </section>
+  </div>
+
+  <div id="support" hidden>
+    <p>YT Customizer is free: no ads, nothing collected. If you like it, you can <a id="support-link" target="_blank" rel="noopener">support it</a> with a one-time or a monthly donation.</p>
+    <label class="toggle" title="A small picture in YouTube’s top bar for a minute after every 10 hours of use, and a notice at most twice a year.">
+      <span>Remind me now and then</span>
+      <input type="checkbox" class="switch" id="support-remind">
+    </label>
+    <p id="support-test" hidden>Test copy: the notice shows on every page and the picture stays in the top bar, whatever this switch says.</p>
+  </div>
+
+  <footer id="version"></footer>
+
+  <script src="../src/settings.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'com.android.application'
+}
+
+// The engine comes as one package per processor type. The emulator on this PC is x86_64;
+// a real phone is arm64-v8a:  gradle assembleDevDebug -Pabi=arm64-v8a
+def geckoviewVersion = '162.0.20261214154921'
+def abi = project.findProperty('abi') ?: 'x86_64'
+
+// Firefox's engine wants an id in the extension's manifest. Made once, never change it:
+// the extension's saved settings belong to this id. (Also in Engine.java.)
+def geckoExtensionId = '{5b0e7c2a-9d14-4f63-8a1e-3c7b2f90d6a4}'
+
+android {
+    namespace 'com.ytcustomizer.browsertest'
+    // GeckoView 162 and the AndroidX libraries it brings need SDK level 37 to compile
+    // (and Android Gradle plugin 9.1 or newer, see ../build.gradle).
+    compileSdk 37
+    buildToolsVersion '36.1.0'
+
+    defaultConfig {
+        applicationId 'com.ytcustomizer.browsertest'
+        minSdk 26
+        // 34: the window keeps the classic layout under the status bar (from 35 on Android
+        // draws every app edge to edge, which this window does not handle).
+        targetSdk 34
+        versionCode 2
+        versionName '0.2'
+        ndk { abiFilters abi }
+    }
+
+    // Two apps from one source:
+    //   full  the real app, with the published extension (..\extension);
+    //   dev   a second app next to it for testing, with the working copy (..\extension-dev);
+    //   guest the same as dev, a third app that nobody signs in to: for tests that play a
+    //         video or search, which signed in would land in the account's history.
+    // They have different application ids, so both can be installed and each keeps its own
+    // sign-in and settings. The name on the phone comes from src/<flavor>/res.
+    //
+    // DEVTOOLS: whether a computer may look into the app's pages (Engine.java). The two
+    // test apps always; the real app only as built for the emulator on this PC, never as
+    // built for a phone.
+    flavorDimensions = ['kind']
+    productFlavors {
+        full {
+            dimension 'kind'
+            buildConfigField 'boolean', 'DEVTOOLS', (abi == 'x86_64').toString()
+        }
+        dev {
+            dimension 'kind'
+            applicationIdSuffix '.dev'
+            buildConfigField 'boolean', 'DEVTOOLS', 'true'
+        }
+        guest {
+            dimension 'kind'
+            applicationIdSuffix '.guest'
+            buildConfigField 'boolean', 'DEVTOOLS', 'true'
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    // GeckoView uses Java 17.
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    implementation "org.mozilla.geckoview:geckoview-${abi}:${geckoviewVersion}"
+}
+
+/**
+ * Copies the extension folder into the app (assets/extension/) and changes the copied
+ * manifest.json so that Firefox's engine accepts it. The source folder is never changed.
+ *   - browser_specific_settings.gecko.id: the engine needs a fixed id;
+ *   - background: the engine has no service worker for extensions, it runs the same file
+ *     as a background script instead.
+ */
+abstract class PrepareExtension extends DefaultTask {
+    @InputDirectory
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract DirectoryProperty getSource()
+
+    @Input
+    abstract Property<String> getGeckoId()
+
+    // The real app is not built from a test copy of the extension (the donation reminders
+    // in test mode or with the placeholder address: "asking for support" in src\settings.js).
+    @Input
+    abstract Property<Boolean> getRefuseTestCopy()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDir()
+
+    @TaskAction
+    void run() {
+        File from = source.get().asFile
+        if (refuseTestCopy.get()) {
+            String settings = new File(from, 'src/settings.js').getText('UTF-8')
+            if (settings.contains('const SUPPORT_TEST = true') || settings.contains("const SUPPORT_URL = 'https://ko-fi.com/'")) {
+                throw new GradleException("${from} is a test copy (donation reminders in test mode or with the placeholder address): " +
+                        'the real app is not built from it. Set SUPPORT_URL and SUPPORT_TEST in src\\settings.js, publish, then build again.')
+            }
+        }
+        File to = new File(outputDir.get().asFile, 'extension')
+        to.deleteDir()
+        from.eachFileRecurse { File f ->
+            if (f.isFile()) {
+                File target = new File(to, from.toPath().relativize(f.toPath()).toString())
+                target.parentFile.mkdirs()
+                target.bytes = f.bytes
+            }
+        }
+        File manifestFile = new File(to, 'manifest.json')
+        Map manifest = new JsonSlurper().parse(manifestFile, 'UTF-8') as Map
+        Map specific = (manifest.browser_specific_settings ?: [:]) as Map
+        Map gecko = (specific.gecko ?: [:]) as Map
+        gecko.id = geckoId.get()
+        specific.gecko = gecko
+        manifest.browser_specific_settings = specific
+        Map background = manifest.background as Map
+        if (background?.service_worker) {
+            String script = background.remove('service_worker')
+            background.scripts = [script]
+        }
+        manifestFile.setText(JsonOutput.prettyPrint(JsonOutput.toJson(manifest)), 'UTF-8')
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        String folder = variant.flavorName == 'full' ? '../extension' : '../extension-dev'
+        def task = tasks.register("prepare${variant.name.capitalize()}Extension", PrepareExtension) {
+            source.set(rootProject.layout.projectDirectory.dir(folder))
+            geckoId.set(geckoExtensionId)
+            refuseTestCopy.set(variant.flavorName == 'full')
+        }
+        variant.sources.assets.addGeneratedSourceDirectory(task, { it.outputDir })
+    }
+}

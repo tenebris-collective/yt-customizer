@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YT Customizer: YouTube, arranged your way</title>
+<meta name="description" content="YT Customizer is a free browser extension that lets you arrange YouTube: videos per row, a tidy side panel, switches to hide what you do not use, block lists and player defaults. No ads, nothing collected.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark light">
+<meta property="og:title" content="YT Customizer: YouTube, arranged your way">
+<meta property="og:description" content="A free browser extension that lets you arrange YouTube. No ads, nothing collected.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="logo-512.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="icon" type="image/png" sizes="128x128" href="icon-128.png">
+<link rel="apple-touch-icon" href="logo-512.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- The donation address (https://ko-fi.com/ytcostumizer) is in this file three times. -->
+
+<svg class="defs" aria-hidden="true" focusable="false">
+  <symbol id="logo" viewBox="0 0 128 128">
+    <rect width="128" height="128" rx="28" fill="#181818"/>
+    <rect x="17" y="40" width="27" height="20" rx="6" fill="#ff4e45"/>
+    <rect x="50.5" y="40" width="27" height="20" rx="6" fill="#f1f1f1"/>
+    <rect x="84" y="40" width="27" height="20" rx="6" fill="#f1f1f1"/>
+    <rect x="17" y="68" width="27" height="20" rx="6" fill="#f1f1f1"/>
+    <rect x="50.5" y="68" width="27" height="20" rx="6" fill="#f1f1f1"/>
+    <rect x="84" y="68" width="27" height="20" rx="6" fill="#f1f1f1"/>
+  </symbol>
+</svg>
+
+<header class="top">
+  <a class="brand" href="#start">
+    <svg class="brand-logo" role="img" aria-label="YT Customizer logo"><use href="#logo"/></svg>
+    <span>YT Customizer</span>
+  </a>
+  <nav aria-label="Sections">
+    <a href="#features">Features</a>
+    <a href="#privacy">Privacy</a>
+    <a class="nav-support" href="https://ko-fi.com/ytcostumizer" rel="noopener">Support</a>
+  </nav>
+</header>
+
+<main id="start">
+
+  <section class="hero">
+    <p class="kicker">Free browser extension</p>
+    <h1>YouTube, arranged <span class="line"><span class="accent">your way</span>.</span></h1>
+    <p class="lead">Choose how many videos fit in a row, tidy the side panel, and switch off the parts you never use. Everything has its own switch, and everything starts off.</p>
+    <ul class="facts">
+      <li>Free</li>
+      <li>No ads</li>
+      <li>Nothing collected</li>
+    </ul>
+    <div class="get">
+      <span class="store">Chrome, Brave, Edge <em>coming soon</em></span>
+      <span class="store">Firefox <em>coming soon</em></span>
+    </div>
+  </section>
+
+  <section class="try" aria-labelledby="try-title">
+    <div class="section-head">
+      <h2 id="try-title">Try the idea</h2>
+      <p>A small model of a video page, not the real YouTube. Move the slider, flip the switches, or press <b>F</b> and <b>N</b> in its top bar.</p>
+    </div>
+
+    <div class="demo" id="demo">
+      <div class="demo-bar">
+        <span class="demo-menu" aria-hidden="true"></span>
+        <span class="demo-search" aria-hidden="true"></span>
+        <span class="demo-presets">
+          <button type="button" class="preset preset-f" data-preset="focus" aria-pressed="false" title="Focus">F</button>
+          <button type="button" class="preset preset-n" data-preset="normal" aria-pressed="false" title="Normal">N</button>
+        </span>
+        <span class="demo-me" aria-hidden="true"></span>
+      </div>
+      <div class="demo-body">
+        <div class="demo-side" aria-hidden="true">
+          <span class="side-item keep"></span>
+          <span class="side-item keep"></span>
+          <span class="side-item keep"></span>
+          <span class="side-item keep"></span>
+          <span class="side-gap"></span>
+          <span class="side-item channel"></span>
+          <span class="side-item channel"></span>
+          <span class="side-item channel"></span>
+          <span class="side-gap extra"></span>
+          <span class="side-item extra"></span>
+          <span class="side-item extra"></span>
+          <span class="side-item extra"></span>
+          <span class="side-item extra"></span>
+          <span class="side-item extra"></span>
+          <span class="side-item extra"></span>
+          <span class="side-item extra"></span>
+        </div>
+        <div class="demo-main" aria-hidden="true">
+          <div class="demo-shorts">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <div class="demo-grid" id="demo-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <label class="control slider">
+        <span>Videos per row</span>
+        <input type="range" id="per-row" min="2" max="8" step="1" value="5">
+        <output id="per-row-out" for="per-row">5</output>
+      </label>
+      <label class="control switch">
+        <input type="checkbox" id="show-shorts" checked>
+        <span class="track" aria-hidden="true"></span>
+        <span>Shorts row</span>
+      </label>
+      <label class="control switch">
+        <input type="checkbox" id="tidy-side">
+        <span class="track" aria-hidden="true"></span>
+        <span>Tidy side panel</span>
+      </label>
+    </div>
+  </section>
+
+  <section id="features" aria-labelledby="features-title">
+    <div class="section-head">
+      <h2 id="features-title">What you can change</h2>
+    </div>
+    <div class="cards">
+      <article>
+        <h3>Videos per row</h3>
+        <p>Pick the number for Home, Subscriptions, channel pages and search results, each on its own.</p>
+      </article>
+      <article>
+        <h3>A tidy side panel</h3>
+        <p>Subscriptions and your own buttons at the top, your channels below, and nothing else. You choose which buttons stay.</p>
+      </article>
+      <article>
+        <h3>Hide what you don’t use</h3>
+        <p>Shorts, shelves, comments, the recommendations beside a video, buttons in the top bar. One switch for each.</p>
+      </article>
+      <article>
+        <h3>Watched videos</h3>
+        <p>Show them, dim them or hide them on Home and Subscriptions. You set how much counts as watched.</p>
+      </article>
+      <article>
+        <h3>A calmer look</h3>
+        <p>Titles in normal case instead of ALL CAPS, and a real frame from the video in place of the made-up picture.</p>
+      </article>
+      <article>
+        <h3>Block lists</h3>
+        <p>Block channels and words. Their videos no longer show on Home, in Subscriptions, in search or beside a video.</p>
+      </article>
+      <article>
+        <h3>Player defaults</h3>
+        <p>Start speed (also one per channel), picture quality, theater mode, no autoplay of the next video.</p>
+      </article>
+      <article>
+        <h3>Preset buttons</h3>
+        <p>Save up to six set-ups and switch between them with small round buttons in the top bar. One click on, one click back.</p>
+      </article>
+      <article>
+        <h3>Small comforts</h3>
+        <p>Open on Subscriptions instead of Home. Save every setting to a file and load it in another browser.</p>
+      </article>
+    </div>
+
+    <div class="note">
+      <h3>It is not an ad blocker</h3>
+      <p>YT Customizer never hides ads. It can mark promoted results in search with a red bracket so you can tell them apart, and that is all.</p>
+    </div>
+  </section>
+
+  <section id="privacy" aria-labelledby="privacy-title">
+    <div class="section-head">
+      <h2 id="privacy-title">Privacy</h2>
+      <p>The short version: there is nothing to collect, because nothing leaves your browser.</p>
+    </div>
+    <dl class="privacy">
+      <div>
+        <dt>The extension</dt>
+        <dd>No analytics, no tracking, no account. Nothing is sent to the developer or to anyone else. It works only on YouTube’s own pages and asks the browser for one permission: to store your settings.</dd>
+      </div>
+      <div>
+        <dt>Your settings</dt>
+        <dd>They stay in your browser. If you have your browser’s own sync switched on, the browser copies the settings between your devices; the block lists stay on the device.</dd>
+      </div>
+      <div>
+        <dt>This website</dt>
+        <dd>No cookies, no analytics, no fonts or scripts from other sites. It is hosted by Cloudflare, which handles technical data such as your IP address in order to deliver the page.</dd>
+      </div>
+      <div>
+        <dt>Donations</dt>
+        <dd>They go through Ko-fi. What you enter there is covered by Ko-fi’s own privacy policy, not by this page.</dd>
+      </div>
+    </dl>
+    <p class="updated">Last updated: December 2026</p>
+  </section>
+
+  <section class="support" aria-labelledby="support-title">
+    <svg class="support-logo" aria-hidden="true"><use href="#logo"/></svg>
+    <h2 id="support-title">Free, and it stays free</h2>
+    <p>There is no paid version and there are no ads. If YT Customizer makes your day a little calmer, you can support the work with a one-time or a monthly donation.</p>
+    <a class="button" href="https://ko-fi.com/ytcostumizer" rel="noopener">Support on Ko-fi</a>
+    <p class="small">Questions or a bug to report? <a href="https://ko-fi.com/ytcostumizer" rel="noopener">Send a message on Ko-fi</a>.</p>
+  </section>
+
+</main>
+
+<footer>
+  <p>© 2026 YT Customizer · <a href="#privacy">Privacy</a></p>
+  <p>YT Customizer is an independent project. It is not affiliated with, endorsed by or sponsored by YouTube or Google. YouTube is a trademark of Google LLC.</p>
+</footer>
+
+<script src="demo.js"></script>
+</body>
+</html>

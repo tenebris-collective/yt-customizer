@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dialogs and the Extensions screen. Android 8 and 9 have no system-wide dark mode:
+         light there; from Android 10 on they follow the phone (values-v29). -->
+    <style name="AppTheme" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <!-- A black strip behind the clock and battery on every screen, so they stay readable. -->
+        <item name="android:statusBarColor">@android:color/black</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

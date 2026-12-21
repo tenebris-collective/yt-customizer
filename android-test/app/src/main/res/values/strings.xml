@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">YT</string>
+
+    <!-- main screen -->
+    <string name="address_hint">Tap to reload</string>
+    <string name="not_secure">Not secure:</string>
+    <string name="menu">Menu</string>
+    <string name="close">Close</string>
+    <string name="settings">Settings</string>
+    <string name="extensions">Extensions</string>
+    <string name="back_to_youtube">Back to YouTube</string>
+    <string name="reload">Reload</string>
+    <string name="reload_page">Reload the page</string>
+    <string name="no_app">No app on this phone can open this link.</string>
+
+    <!-- questions from pages -->
+    <string name="page_says">This page says</string>
+    <string name="site_says">%1$s says</string>
+    <string name="cancel">Cancel</string>
+    <string name="leave_title">Leave this page?</string>
+    <string name="leave_text">Changes you made may not be saved.</string>
+    <string name="leave">Leave</string>
+    <string name="stay">Stay</string>
+    <string name="repost_title">Send the form again?</string>
+    <string name="repost_text">This page sends data you entered again. Doing this twice can repeat an action, such as a payment.</string>
+    <string name="repost_send">Send again</string>
+    <string name="auth_title">%1$s asks you to sign in</string>
+    <string name="auth_user">User name</string>
+    <string name="auth_password">Password</string>
+    <string name="auth_sign_in">Sign in</string>
+    <string name="color_title">Choose a colour</string>
+
+    <!-- permissions for sites -->
+    <string name="allow">Allow</string>
+    <string name="dont_allow">Don\'t allow</string>
+    <string name="perm_ask_title">%1$s</string>
+    <string name="perm_ask_location">This site wants to know your location.</string>
+    <string name="perm_ask_notifications">This site wants to send you notifications.</string>
+    <string name="perm_ask_cookies">This site wants to use its cookies and data inside another site.</string>
+    <string name="perm_ask_camera">This site wants to use your camera.</string>
+    <string name="perm_ask_mic">This site wants to use your microphone.</string>
+    <string name="perm_ask_camera_mic">This site wants to use your camera and microphone.</string>
+    <string name="perm_ask_other">This site wants a permission from your phone.</string>
+
+    <!-- downloads -->
+    <string name="download_title">Save this file?</string>
+    <string name="download_text">%1$s\n\nFrom: %2$s</string>
+    <string name="download_text_size">%1$s (%3$s)\n\nFrom: %2$s</string>
+    <string name="save">Save</string>
+    <string name="clear">Clear</string>
+    <string name="copy_link">Copy link</string>
+    <string name="copy_picture_address">Copy picture address</string>
+    <string name="share_address">Share…</string>
+    <string name="copied">Copied</string>
+    <string name="no_link_shared">No YouTube link in what was shared</string>
+    <string name="download_done">Saved to Downloads: %1$s</string>
+    <string name="download_failed">Download failed: %1$s</string>
+
+    <!-- Extensions screen -->
+    <string name="extensions_intro">You can add extensions from Mozilla\'s add-on site, as in any browser. Only add extensions you trust.</string>
+    <string name="find_extensions">Find extensions</string>
+    <string name="no_extensions">You have not added any extensions.</string>
+    <string name="built_in">Built in · %1$s</string>
+    <string name="version">Version %1$s</string>
+    <string name="on_off">On or off</string>
+    <string name="open">Open</string>
+    <string name="remove">Remove</string>
+    <string name="remove_title">Remove %1$s?</string>
+    <string name="remove_text">The extension and its settings will be deleted.</string>
+    <string name="removed">Removed: %1$s</string>
+    <string name="failed">Failed: %1$s</string>
+
+    <!-- adding extensions -->
+    <string name="install_title">Add %1$s?</string>
+    <string name="install_asks">It asks to:</string>
+    <string name="install_add">Add</string>
+    <string name="update_title">%1$s needs new permissions</string>
+    <string name="update_asks">The new version asks to:</string>
+    <string name="update_allow">Update</string>
+    <string name="optional_title">%1$s asks for more</string>
+    <string name="optional_asks">It asks to:</string>
+    <string name="added">Added: %1$s</string>
+    <string name="add_failed">Failed: %1$s</string>
+    <string name="fail_cancelled">cancelled</string>
+    <string name="fail_network">no connection</string>
+    <string name="fail_corrupt">the file is damaged</string>
+    <string name="fail_unsigned">the extension is not signed by Mozilla</string>
+    <string name="fail_incompatible">it does not work in this app</string>
+    <string name="fail_code">error %1$d</string>
+
+    <!-- what extension permissions mean -->
+    <string name="perm_nothing">It asks for no special permissions.</string>
+    <string name="perm_all_sites">Read and change your data on all web sites</string>
+    <string name="perm_many_sites">Read and change your data on %1$d sites</string>
+    <string name="perm_one_site">Read and change your data on %1$s</string>
+    <string name="perm_data">Collect data: %1$s</string>
+    <string name="perm_bookmarks">Read and change bookmarks</string>
+    <string name="perm_browser_settings">Read and change browser settings</string>
+    <string name="perm_browsing_data">Clear recent history, cookies and related data</string>
+    <string name="perm_clipboard_read">Read what you copy</string>
+    <string name="perm_clipboard_write">Put text into what you copy</string>
+    <string name="perm_block_content">Block content on any page</string>
+    <string name="perm_downloads">Download files and change the download history</string>
+    <string name="perm_downloads_open">Open files you downloaded</string>
+    <string name="perm_find">Read the text of all open pages</string>
+    <string name="perm_location">Know your location</string>
+    <string name="perm_history">See your browsing history</string>
+    <string name="perm_management">See and manage your extensions</string>
+    <string name="perm_native">Talk to other programs</string>
+    <string name="perm_notifications">Show you notifications</string>
+    <string name="perm_pkcs11">Use security certificates and keys</string>
+    <string name="perm_privacy">Read and change privacy settings</string>
+    <string name="perm_proxy">Control how the browser connects to the internet</string>
+    <string name="perm_sessions">See recently closed pages</string>
+    <string name="perm_tabs">See the addresses of your open pages</string>
+    <string name="perm_tab_hide">Hide and show pages</string>
+    <string name="perm_top_sites">See the sites you visit most</string>
+    <string name="perm_web_navigation">See where you go while browsing</string>
+</resources>

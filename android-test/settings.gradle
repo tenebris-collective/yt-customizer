@@ -1,0 +1,20 @@
+// A small test app: Mozilla's browser engine (GeckoView) in a bare window, to find out
+// whether Google lets a user sign in to YouTube in a browser app of our own.
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+        // GeckoView is published by Mozilla here.
+        maven { url 'https://maven.mozilla.org/maven2/' }
+    }
+}
+rootProject.name = 'ytc-browser-test'
+include ':app'

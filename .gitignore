@@ -1,0 +1,33 @@
+# Test browser profiles. They hold a signed-in browser profile: NEVER upload.
+.test-browser*/
+.test-firefox*/
+
+# Built copies and packages (made by tools/publish.mjs and tools/package.mjs)
+/extension/
+/dist/
+
+# Android build output, local machine settings, signing keys
+android-test/.gradle/
+android-test/build/
+android-test/app/build/
+android-test/local.properties
+*.jks
+*.keystore
+*.pem
+*.apk
+*.aab
+
+# Tools' own folders, logs, backups of settings
+.wrangler/
+.claude/
+node_modules/
+*.log
+*backup*.json
+.env*
+
+# Scratch pictures
+app-logo-on-phone.png
+
+# Windows
+Thumbs.db
+desktop.ini

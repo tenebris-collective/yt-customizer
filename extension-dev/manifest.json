@@ -1,0 +1,91 @@
+{
+  "manifest_version": 3,
+  "name": "YT Customizer",
+  "version": "0.1.0",
+  "description": "Customize YouTube: videos per row, a tidy side panel, switches to hide what you do not want, filters, and player defaults.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "YT Customizer",
+    "default_popup": "popup/popup.html"
+  },
+  "options_ui": {
+    "page": "popup/popup.html",
+    "open_in_tab": true
+  },
+  "permissions": [
+    "storage"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "emotes/*.webp"
+      ],
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://m.youtube.com/*"
+      ]
+    }
+  ],
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "js": [
+        "src/page.js",
+        "src/page-guide.js",
+        "src/page-cards.js",
+        "src/page-player.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "js": [
+        "src/settings.js",
+        "src/presets.js",
+        "src/support.js",
+        "src/content.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://m.youtube.com/*"
+      ],
+      "js": [
+        "src/m-cards.js",
+        "src/m-player.js",
+        "src/m-bar.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://m.youtube.com/*"
+      ],
+      "js": [
+        "src/settings.js",
+        "src/presets.js",
+        "src/support.js",
+        "src/m-feeds.js",
+        "src/m-watch.js",
+        "src/m-place.js",
+        "src/m-content.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}

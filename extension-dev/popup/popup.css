@@ -1,0 +1,678 @@
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --text: #0f0f0f;
+  --muted: #606060;
+  --line: #e5e5e5;
+  --accent: #e0332b;
+  --track: #bdbdbd;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #181818;
+    --text: #f1f1f1;
+    --muted: #aaaaaa;
+    --line: #303030;
+    --accent: #ff5a52;
+    --track: #5a5a5a;
+  }
+}
+
+* { box-sizing: border-box; }
+
+/* "hidden" wins over any display set below. */
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  width: 400px;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.4 "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+h1 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* One tab per area of YouTube. The browser shows a popup at most 600px tall, so each
+   tab's panel has to stay well under that. */
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs button {
+  flex: 1;
+  padding: 9px 2px 7px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tabs button:hover { color: var(--text); }
+.tabs button:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+
+.tabs button[aria-selected="true"] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+/* Every panel is as tall as the tallest, so the popup does not jump when tabs change. */
+.panel { min-height: 326px; }
+
+section { padding: 12px 16px 12px; }
+
+section + section { border-top: 1px solid var(--line); }
+
+h3 {
+  margin: 12px 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* A name with an on/off switch at its right. */
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 26px;
+  cursor: pointer;
+}
+
+.toggle.main {
+  min-height: 32px;
+  font-weight: 600;
+}
+
+/* The hint under a main switch sits closer to it than a hint under a list. */
+.toggle.main + .hint { margin-top: 2px; }
+
+/* A list of parts of YouTube, one switch each: a little more air than the button grid. */
+.parts .toggle { min-height: 30px; }
+
+/* The same list in two columns, read across. */
+.parts.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 24px;
+}
+
+.parts.two .toggle { min-height: 28px; }
+
+.switch {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 30px;
+  height: 16px;
+  margin: 0;
+  border-radius: 8px;
+  background: var(--track);
+  cursor: pointer;
+  transition: background 0.12s;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.12s;
+}
+
+.switch:checked { background: var(--accent); }
+.switch:checked::after { transform: translateX(14px); }
+.switch:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+/* Two columns, read downwards like the panel itself: first the left one, then the right. */
+.buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: repeat(6, auto);
+  grid-auto-flow: column;
+  column-gap: 24px;
+}
+
+/* Two switches side by side. */
+.buttons.pair { grid-template-rows: auto; }
+
+/* The single switches do nothing while the tidy side panel is off; nor does one that
+   depends on another that is off. */
+.buttons.off .toggle,
+.buttons .toggle.off {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.buttons.off .switch,
+.buttons .toggle.off .switch { cursor: default; }
+
+h2 {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 104px 1fr 40px;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+}
+
+/* A slider that does nothing while the switch above it is off. */
+.row.off { opacity: 0.45; }
+
+/* A name with a list to choose from at its right. */
+.row.choice { grid-template-columns: 1fr auto; }
+
+select,
+input[type="text"],
+button {
+  font: inherit;
+  color: var(--text);
+}
+
+select,
+input[type="text"] {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--track);
+  border-radius: 6px;
+  background: var(--bg);
+}
+
+select:focus-visible,
+input[type="text"]:focus-visible,
+.actions button:focus-visible,
+.add button:focus-visible,
+.wide:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+
+/* Plain buttons: a row of them, the one beside a text field, one over the full width. */
+.actions button,
+.add button,
+.wide {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--track);
+  border-radius: 6px;
+  background: none;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.actions button:hover,
+.add button:hover,
+.wide:hover { border-color: var(--text); }
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.actions button { flex: 1; }
+
+.wide {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A text field with its button. */
+.add {
+  display: flex;
+  gap: 8px;
+}
+
+.add input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* A button that looks like a link, inside a note. */
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* The blocked channels, one to a line; the list scrolls when it is long. */
+.list,
+.chips {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list {
+  max-height: 124px;
+  overflow-y: auto;
+}
+
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+}
+
+.list .name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list .name small {
+  margin-left: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* The blocked words, side by side. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 92px;
+  overflow-y: auto;
+}
+
+.chips li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 4px 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  font-size: 13px;
+}
+
+.chips li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* The small cross that takes an entry off a list. */
+.remove {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.remove:hover { color: var(--text); background: var(--line); }
+.remove:focus-visible { outline: 2px solid var(--text); }
+
+input[type="range"] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+output.auto {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.notice {
+  margin: 12px 0 0;
+  padding: 8px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+footer {
+  padding: 8px 16px 10px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ---- presets ---- */
+/* One block per preset: its round button (as it shows on YouTube), its letter and its
+   name; "Save here" and what is in it; what a ready-made one does; the colours. */
+#presets-body.off { opacity: 0.45; }
+
+.preset { padding: 8px 0 10px; }
+.preset + .preset { border-top: 1px solid var(--line); }
+
+.preset .line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.preset .dot {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.preset .dot:disabled { opacity: 0.4; cursor: default; }
+.preset .dot[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text); }
+.preset .dot:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+.preset input.letter {
+  flex: none;
+  width: 34px;
+  padding: 0;
+  text-align: center;
+}
+
+.preset input.name {
+  flex: 1;
+  min-width: 0;
+}
+
+.preset .line.second { margin: 8px 0 0 36px; }
+
+.preset .what {
+  margin: 6px 0 0 36px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.preset .what .link { font-size: 12px; }
+
+.preset .save {
+  flex: none;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--track);
+  border-radius: 6px;
+  background: none;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.preset .save:hover { border-color: var(--text); }
+.preset .save:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+
+.preset .state {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.preset .colors {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 0 36px;
+}
+
+.preset .colors button {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.preset .colors button[aria-checked="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text); }
+.preset .colors button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+html.phone .preset { padding: 12px 0 14px; }
+html.phone .preset .dot { width: 36px; height: 36px; font-size: 16px; }
+html.phone .preset input.letter { width: 44px; height: 40px; }
+html.phone .preset input.name { height: 40px; }
+html.phone .preset .line.second { margin: 10px 0 0 0; }
+html.phone .preset .what { margin: 8px 0 0 0; font-size: 13px; }
+html.phone .preset .what .link { font-size: 13px; }
+html.phone .preset .save { height: 40px; font-size: 14px; }
+html.phone .preset .state { font-size: 13px; }
+html.phone .preset .colors { gap: 6px; margin: 10px 0 0 0; justify-content: space-between; }
+html.phone .preset .colors button { width: 36px; height: 36px; border: 6px solid var(--bg); box-sizing: border-box; }
+html.phone .preset .colors button[aria-checked="true"] { box-shadow: 0 0 0 2px var(--text); }
+
+/* The same page opened in a tab of its own (to load a backup file): a card in the middle. */
+html.page { background: var(--line); }
+
+html.page body {
+  margin: 32px auto;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+/* ---- one page, two places ---- */
+/* What is marked for the other place does not show (popup.js sets the class on <html>). */
+html:not(.phone) [data-only="phone"],
+html.phone [data-only="desktop"],
+html:not(.app) [data-only="app"],
+html.phone:not(.app) [data-only="start"] { display: none !important; }
+
+/* ---- on a phone ---- */
+/* The page is the whole screen and is used with a finger: everything to tap is at least
+   44px tall, the lists are one column, and text is large enough that the phone does not
+   zoom in when a field is tapped (16px). */
+html.phone body {
+  width: auto;
+  min-height: 100vh;
+  font-size: 16px;
+}
+
+/* Inside the app the panel around this page already shows the name. */
+html.app header { display: none; }
+
+html.phone .tabs {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+html.phone .tabs::-webkit-scrollbar { display: none; }
+
+/* Narrow enough for all seven to fit a 360px wide phone; on a narrower one the row scrolls. */
+html.phone .tabs button {
+  flex: 1 0 auto;
+  padding: 15px 6px 13px;
+  font-size: 14px;
+}
+
+html.phone .panel { min-height: 0; }
+html.phone section { padding: 16px; }
+
+html.phone h2 { font-size: 13px; }
+html.phone h3 { font-size: 13px; }
+
+html.phone .toggle,
+html.phone .parts .toggle,
+html.phone .parts.two .toggle {
+  min-height: 48px;
+  gap: 16px;
+}
+
+html.phone .toggle > span {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 0;
+}
+
+html.phone .parts.two,
+html.phone .buttons { display: block; }
+
+html.phone .switch {
+  width: 44px;
+  height: 24px;
+  border-radius: 12px;
+}
+
+html.phone .switch::after {
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+}
+
+html.phone .switch:checked::after { transform: translateX(20px); }
+
+html.phone .row {
+  grid-template-columns: 116px 1fr 44px;
+  min-height: 48px;
+}
+
+html.phone .row.choice { grid-template-columns: 1fr auto; }
+
+html.phone select,
+html.phone input[type="text"] {
+  height: 44px;
+  font-size: 16px;
+}
+
+html.phone input[type="range"] { height: 32px; }
+
+html.phone .actions { flex-direction: column; }
+
+html.phone .actions button,
+html.phone .add button,
+html.phone .wide {
+  flex: none;
+  height: 44px;
+  font-size: 15px;
+}
+
+/* The words of a tooltip, written out (see popup.js). */
+.tip {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+html.phone .actions .tip { margin: -2px 0 8px; }
+
+html.phone .hint,
+html.phone .notice,
+html.phone .empty { font-size: 14px; }
+
+html.phone .list,
+html.phone .chips { max-height: none; }
+
+html.phone .list li { min-height: 44px; }
+
+html.phone .chips li {
+  padding: 4px 4px 4px 14px;
+  font-size: 15px;
+}
+
+html.phone .remove {
+  width: 36px;
+  height: 36px;
+  font-size: 20px;
+}
+
+html.phone footer {
+  padding: 12px 16px 24px;
+  font-size: 12px;
+}
+
+/* "No word is blocked.": a plain line, not a chip */
+.chips li.empty,
+html.phone .chips li.empty {
+  border: 0;
+  background: none;
+  padding: 0;
+  border-radius: 0;
+  font-size: 12px;
+}
+html.phone .chips li.empty { font-size: 14px; }
+
+#sidebar-footer-row.off { opacity: 0.45; }
+#sidebar-footer-row.off .switch { cursor: default; }
+
+/* The way to support the extension (shown once there is an address for it). */
+#support {
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+}
+
+#support p {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+#support p:last-child { margin: 8px 0 0; }
+#support a { color: var(--text); font-weight: 600; }
+html.phone #support p { font-size: 13px; }
