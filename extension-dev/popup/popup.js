@@ -80,6 +80,14 @@
   let status = null; // the last answer
   let statusTimer = 0;
 
+  // A shelf on Home that still shows with "Other shelves" switched off (content.js: shelvesStatus).
+  function shelvesNote(shelf) {
+    if (!shelf || typeof shelf.build !== 'string') return '';
+    const signs = Array.isArray(shelf.signs) ? shelf.signs.filter((sign) => typeof sign === 'string') : [];
+    if (signs.length) return `A shelf stays here because it has an ad in it; ads are never hidden. (${signs.join(', ')})`;
+    return `A shelf still shows here. The extension needs an update. (${shelf.build})`;
+  }
+
   function showNote(el, text) {
     el.textContent = text || '';
     el.hidden = !text;
@@ -123,6 +131,7 @@
     $('channels-note').hidden = !(reply && reply.channels === 'changed');
     $('logo-note').hidden = !(reply && reply.logo === 'changed');
     $('feeds-note').hidden = !(reply && reply.feeds === 'changed');
+    showNote($('shelves-note'), shelvesNote(reply && reply.shelves));
     showPreviews();
     showHere();
   }

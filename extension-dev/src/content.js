@@ -85,8 +85,28 @@
   const NO_AD = `:not(:has(${AD_MARKS}))`;
   // "YouTube featured" shelves are a build of their own ("Watch together", "Get more with a
   // membership"...): YouTube's own picks, not an advertiser's slot. Some loads have them,
-  // most have none.
-  const WITH_FEATURED = ':has(>#content>ytd-brand-video-shelf-renderer,>#content>ytd-brand-video-singleton-renderer)';
+  // most have none; the test browser never got one, so what is known comes from YouTube's
+  // own element (built empty, 2026-12-21): a "YouTube featured" label (#badge, plain text),
+  // a title, "Explore more", a "Show more" button, and the cards in #visible-video-container
+  // (for memberships: yt-sponsorships-channel-upsell-view-model, with price badges).
+  // On 2026-12-21 a membership shelf stayed with "Other shelves" switched off. The rule
+  // then asked for the shelf as the direct content of a section of the grid and for no
+  // sign of an ad anywhere inside. Both were guesses, so now:
+  // - the shelf is taken wherever it stands on Home (its section, its cell, or alone);
+  // - it stays only where it holds, or sits in, an element that nothing but an ad uses
+  //   (AD_BOXES). The label signs of AD_MARKS do not count for this build: its cards
+  //   carry badges of their own, and its label stands where an ad has "Sponsored".
+  // shelvesStatus() below tells the popup about a shelf that still shows.
+  const FEATURED = 'ytd-brand-video-shelf-renderer,ytd-brand-video-singleton-renderer';
+  const MEMBER_CARD = 'yt-sponsorships-channel-upsell-view-model';
+  const AD_BOXES = 'ytd-ad-slot-renderer,ytd-in-feed-ad-layout-renderer';
+  const NO_AD_BOX = `:not(:has(${AD_BOXES})):not(:is(${AD_BOXES}) *)`;
+  const featured = (page) => [
+    `${BROWSE[page]} ytd-rich-section-renderer:has(${FEATURED})${NO_AD_BOX}`,
+    `${BROWSE[page]} ytd-rich-item-renderer:has(>#content>:is(${FEATURED}))${NO_AD_BOX}`,
+    `${BROWSE[page]} :is(${FEATURED})${NO_AD_BOX}`,
+    `${section(page)}:has(${MEMBER_CARD})${NO_AD_BOX}`,
+  ];
   // A Shorts shelf outside the feeds (search results, channel pages) comes in several builds.
   const SHORTS_INSIDE = ':has(ytm-shorts-lockup-view-model,ytm-shorts-lockup-view-model-v2)';
   const HIDE_CSS = {
@@ -96,12 +116,13 @@
     homeFeed: gone(
       `${card('home')}${NO_AD}`,
       `${section('home')}${NO_AD}`,
+      ...featured('home'),
       `${feed('home')}>ytd-continuation-item-renderer`,
       `${BROWSE.home} ytd-rich-grid-renderer>#header`,
       `${BROWSE.home} ytd-ghost-grid-renderer`,
     ),
     homeShorts: gone(section('home') + WITH_SHORTS),
-    homeShelves: gone(section('home') + WITH_VIDEOS + NO_AD, section('home') + WITH_FEATURED + NO_AD),
+    homeShelves: gone(section('home') + WITH_VIDEOS + NO_AD, ...featured('home')),
     subsShorts: gone(section('subscriptions') + WITH_SHORTS),
     subsRelevant: gone(section('subscriptions') + WITH_VIDEOS),
     // page-cards.js reads what each video is and marks its card; these rules go by the marks.
@@ -516,6 +537,34 @@
     return 'none';
   }
 
+  // With "Other shelves" switched off: a shelf on Home that still shows, and why. Either
+  // it has a sign of an ad (then it stays on purpose: no ad is hidden), or YouTube built
+  // it in a way not known here. The popup shows this with the names of the elements, so
+  // that a picture of the popup is enough to know what to change. Only names of elements
+  // and classes are read, no text of the page.
+  const namePart = (text) => String(text || '').replace(/[^\w.#>-]/g, '').slice(0, 90);
+  const nameOf = (el) => `${el.localName}${typeof el.className === 'string' && el.className.trim() ? `.${el.className.trim().split(/\s+/)[0]}` : ''}`;
+  function shelvesStatus() {
+    if (!current || !current.hide.includes('homeShelves')) return null;
+    const home = document.querySelector(`${BROWSE.home}:not([hidden])`);
+    if (!home) return null;
+    // Only what "Other shelves" is meant to take: shelves of videos and the featured
+    // builds. (A section can also hold a notice of YouTube's, which is no shelf.)
+    const left = [...home.querySelectorAll(`ytd-rich-section-renderer${WITH_VIDEOS},${FEATURED},${MEMBER_CARD}`)]
+      .find((el) => el.getClientRects().length);
+    if (!left) return null;
+    const inside = left.matches('ytd-rich-section-renderer') ? left.querySelector(':scope>#content>*') : left;
+    const signs = [];
+    for (const mark of AD_MARKS.split(',')) {
+      const hit = left.querySelector(mark) || left.closest(mark);
+      if (hit) signs.push(namePart(nameOf(hit)));
+    }
+    // where it stands: the three elements around it
+    const around = [];
+    for (let el = inside || left, n = 0; el && n < 4; el = el.parentElement, n++) around.unshift(el.localName + (el.id ? `#${el.id}` : ''));
+    return { build: namePart(around.join('>')), signs: signs.slice(0, 4) };
+  }
+
   // Switches the grid rules off where the page is not built as they expect, and on again
   // where it is. The channels arrive a moment after the page does, so while the page is
   // still empty this looks again a few times.
@@ -723,6 +772,7 @@
         channels: ask(channelsStatus),
         logo: ask(logoStatus),
         feeds: ask(feedsStatus),
+        shelves: (() => { try { return shelvesStatus(); } catch { return null; } })(),
         search: ask(searchStatus),
         previews: fromPage('data-ytc-previews'), // { off, offAtLoad }: YouTube's own setting, now and when the page loaded
         here: YTC.cleanLists({ channels: [fromPage('data-ytc-here')] }).channels[0] || null, // the channel of the page showing, for "Block this channel" (cleaned: the page wrote it)

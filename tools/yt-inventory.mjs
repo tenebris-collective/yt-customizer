@@ -161,6 +161,14 @@ export const CHECKS = [
     uses: [':has(>#content>ytd-rich-shelf-renderer:not([is-shorts]))'],
   },
   {
+    id: 'd-feed-featured',
+    site: 'desktop', page: 'home', signedIn: true, feature: 'homeShelves',
+    files: ['content.js'], breaks: 'silent',
+    what: 'A "YouTube featured" shelf ("Get more with a membership", "Watch together") is a ytd-brand-video-shelf-renderer or ytd-brand-video-singleton-renderer; few loads have one, so the check asks whether YouTube still knows these elements, and where one stands if it is there.',
+    test: String.raw`(() => { const names = ['ytd-brand-video-shelf-renderer', 'ytd-brand-video-singleton-renderer']; const lost = names.filter((n) => !customElements.get(n)); if (lost.length) return 'YouTube no longer defines ' + lost.join(', ') + ': the "YouTube featured" shelves may have a new build'; const here = document.querySelector('ytd-browse[page-subtype="home"] :is(' + names.join(',') + ')'); if (here && !here.closest('ytd-rich-section-renderer,ytd-rich-item-renderer')) return 'a featured shelf stands outside ytd-rich-section-renderer and ytd-rich-item-renderer: under ' + (here.parentElement ? here.parentElement.localName : 'nothing'); return true; })()`,
+    uses: ['ytd-brand-video-shelf-renderer,ytd-brand-video-singleton-renderer', 'yt-sponsorships-channel-upsell-view-model'],
+  },
+  {
     id: 'd-feed-header',
     site: 'desktop', page: 'home', signedIn: true, feature: 'homeFeed',
     files: ['content.js'], breaks: 'silent',
