@@ -137,12 +137,14 @@ its own copy of the extension, so the owner's browser can stay in test mode. A r
 build cannot be looked into with `gv.mjs`: test it on the emulator with taps and pictures
 of the signed-out app.
 
-**Test mode** (`SUPPORT_TEST = true` in `src\settings.js`) is the owner's wish for their own
-browser, so it stays on in the source. What other people get always has it off:
-`package.mjs` switches it off inside the store zips, and the `pub` app build inside its
-copy. The unpacked folders (`dist\chromium\`, the owner's Brave) keep it as it is. Without
-the real donation address no store zip is made. The `full` app (the owner's own, on their
-phone) gets the same treatment as `pub`: test mode off in its copy.
+**Test mode** (`SUPPORT_TEST` in `src\settings.js`) shows the donation notice on every page
+and keeps the picture in the bar: for trying out only. It is `false` in the source since
+2026-12-21, when the owner asked for the normal build in their own browser (before that
+they had it switched on there). Should it ever be `true` again: what other people get
+always has it off, because `package.mjs` switches it off inside the store zips and the
+`pub` and `full` app builds inside their copies; the unpacked folders (`dist\chromium\`,
+the owner's Brave) get the source as it is. Without the real donation address no store zip
+is made.
 
 ## Security notes
 

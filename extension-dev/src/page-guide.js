@@ -23,6 +23,11 @@
 //
 // Settings arrive from content.js in the data-ytc-settings attribute of <html>.
 //
+// YouTube has two builds of the panel (2026-12). The older one is a list of blocks as
+// described above. The newer one ("fox-layout", first seen 2026-12-21) is a single block:
+// Home, Shorts, and three folding groups ("You", "Subscriptions", a "More" group that is
+// folded). parts() reads either; where the two differ, the code below says `fox`.
+//
 // This depends on the shape of YouTube's data as it was in 2026-12. If the parts it needs
 // are not found, the component is left exactly as YouTube made it and flagged (ytc-guide-off,
 // ytc-logo-off), so the popup can say so. The panel was tested signed in only; signed out
@@ -127,12 +132,36 @@
           .find((x) => x && Array.isArray(x.sectionItems) && x.sectionItems.some((y) => pageOf(y.guideEntryRenderer) === 'FEhistory')) || null;
       }
     }
-    return main && subs && you ? { main, subs, you } : null;
+    return main && subs && you ? { main, subs, you } : foxParts(data);
+  }
+
+  const headOf = (group) => (group && group.headerEntry && group.headerEntry.guideEntryRenderer) || null;
+
+  // The same three parts in the newer build: one block that holds Home and Shorts as plain
+  // buttons, and folding groups for "You" (the one with History in it) and for the
+  // subscriptions (the one whose title opens the Subscriptions page; its channels and its
+  // "Show more" item are inside). `plain` are the buttons that stand in the block itself.
+  function foxParts(data) {
+    for (const item of data.items) {
+      const section = item.guideSectionRenderer;
+      if (!section || !Array.isArray(section.items)) continue;
+      if (!section.items.some((x) => pageOf(x.guideEntryRenderer) === 'FEwhat_to_watch')) continue;
+      const groups = section.items.map((x) => x.guideCollapsibleSectionEntryRenderer).filter((x) => x && Array.isArray(x.sectionItems));
+      const you = groups.find((x) => x.sectionItems.some((y) => pageOf(y.guideEntryRenderer) === 'FEhistory'));
+      const subsGroup = groups.find((x) => x !== you && pageOf(headOf(x)) === 'FEsubscriptions');
+      if (!you || !subsGroup) return null;
+      return { fox: true, main: item, plain: section.items.filter((x) => x.guideEntryRenderer), you, subsGroup };
+    }
+    return null;
   }
 
   // The title above the subscribed channels: a button that opens the Subscriptions page.
-  function subscriptionsTitle(subs) {
-    for (const item of subs.guideSubscriptionsSectionRenderer.items) {
+  function subscriptionsTitle(found) {
+    if (found.fox) {
+      const head = headOf(found.subsGroup);
+      return head && head.icon && head.formattedTitle ? head : null;
+    }
+    for (const item of found.subs.guideSubscriptionsSectionRenderer.items) {
       const group = item.guideCollapsibleSectionEntryRenderer;
       const head = group && group.headerEntry && group.headerEntry.guideEntryRenderer;
       if (head && pageOf(head) === 'FEsubscriptions' && head.icon && head.formattedTitle) return head;
@@ -141,8 +170,8 @@
   }
 
   // A plain "Subscriptions" button, made from that title.
-  function subscriptionsButton(subs) {
-    const head = subscriptionsTitle(subs);
+  function subscriptionsButton(found) {
+    const head = subscriptionsTitle(found);
     if (!head) return null;
     const { navigationEndpoint, icon, trackingParams, formattedTitle, accessibility } = head;
     return { guideEntryRenderer: { navigationEndpoint, icon, trackingParams, formattedTitle, accessibility, isPrimary: true } };
@@ -152,22 +181,28 @@
   // That button is in the top block now, so in the copy the title opens "All subscriptions"
   // (the list of channels) instead. The address is the one YouTube's own "Manage" button on
   // the Subscriptions page uses.
+  // (the group itself, with the changed title; null if its title does not open Subscriptions)
+  function groupToChannels(group) {
+    const head = headOf(group);
+    const nav = head && head.navigationEndpoint;
+    if (!nav || pageOf(head) !== 'FEsubscriptions') return null;
+    const meta = nav.commandMetadata || {};
+    const navigationEndpoint = {
+      ...nav,
+      commandMetadata: { ...meta, webCommandMetadata: { ...meta.webCommandMetadata, url: '/feed/channels', rootVe: 6827 } },
+      browseEndpoint: { browseId: 'FEchannels' },
+    };
+    return { ...group, headerEntry: { guideEntryRenderer: { ...head, navigationEndpoint } } };
+  }
+
   function withTitleToChannels(subs) {
     const section = subs.guideSubscriptionsSectionRenderer;
     let changed = false;
     const items = section.items.map((item) => {
-      const group = item.guideCollapsibleSectionEntryRenderer;
-      const head = group && group.headerEntry && group.headerEntry.guideEntryRenderer;
-      const nav = head && head.navigationEndpoint;
-      if (!nav || pageOf(head) !== 'FEsubscriptions') return item;
+      const group = groupToChannels(item.guideCollapsibleSectionEntryRenderer);
+      if (!group) return item;
       changed = true;
-      const meta = nav.commandMetadata || {};
-      const navigationEndpoint = {
-        ...nav,
-        commandMetadata: { ...meta, webCommandMetadata: { ...meta.webCommandMetadata, url: '/feed/channels', rootVe: 6827 } },
-        browseEndpoint: { browseId: 'FEchannels' },
-      };
-      return { guideCollapsibleSectionEntryRenderer: { ...group, headerEntry: { guideEntryRenderer: { ...head, navigationEndpoint } } } };
+      return { guideCollapsibleSectionEntryRenderer: group };
     });
     return changed ? { guideSubscriptionsSectionRenderer: { ...section, items } } : subs;
   }
@@ -196,7 +231,7 @@
   // The buttons of the top block, in order, without the ones switched off.
   // null if YouTube's data is not as expected.
   function topButtons(found) {
-    const button = found && subscriptionsButton(found.subs);
+    const button = found && subscriptionsButton(found);
     if (!button) return null;
 
     const buttons = [];
@@ -217,7 +252,7 @@
       }
       buttons.push(item);
     };
-    for (const item of found.main.guideSectionRenderer.items) {
+    for (const item of found.fox ? found.plain : found.main.guideSectionRenderer.items) {
       add(item, false);
       const entry = item.guideEntryRenderer;
       if (entry && idOf(entry, false) === 'shorts') add(subsShortsButton(item), false);
@@ -232,19 +267,25 @@
   // The block as it came if it is not built that way: with few subscriptions it is not.
   function withChannelRows(subs, count) {
     const section = subs.guideSubscriptionsSectionRenderer;
-    const { items } = section;
+    const next = rowsOf(section.items, count);
+    return next ? { guideSubscriptionsSectionRenderer: { ...section, items: next } } : subs;
+  }
+
+  // The list of a block of channels with `count` of them showing; null if there is nothing
+  // to change or the list is not built as described above.
+  function rowsOf(items, count) {
     const first = items.findIndex((x) => x.guideEntryRenderer);
     const last = items.length - 1;
     const fold = items[last] && items[last].guideCollapsibleEntryRenderer;
-    if (first === -1 || !fold || !Array.isArray(fold.expandableItems)) return subs;
+    if (first === -1 || !fold || !Array.isArray(fold.expandableItems)) return null;
     const showing = items.slice(first, last);
-    if (!showing.every((x) => x.guideEntryRenderer)) return subs;
+    if (!showing.every((x) => x.guideEntryRenderer)) return null;
     const all = [...showing, ...fold.expandableItems];
     const n = Math.min(Math.max(count, 0), all.length);
-    if (n === showing.length) return subs;
+    if (n === showing.length) return null;
     const next = [...items.slice(0, first), ...all.slice(0, n)];
     if (n < all.length) next.push({ guideCollapsibleEntryRenderer: { ...fold, expandableItems: all.slice(n) } });
-    return { guideSubscriptionsSectionRenderer: { ...section, items: next } };
+    return next;
   }
 
   // The rearranged copy of YouTube's data for the panel, or null if the data is not as expected.
@@ -252,6 +293,17 @@
     const found = parts(data);
     const buttons = topButtons(found);
     if (!buttons) return null;
+    if (found.fox) {
+      // One block, as YouTube builds it: the buttons, then the group of channels (open,
+      // whatever state YouTube sent it in: a folded group would look like a lone button).
+      const list = [...buttons];
+      if (!hidden.has(CHANNELS)) {
+        const group = groupToChannels(found.subsGroup) || found.subsGroup;
+        const shown = fill && rows !== null ? rowsOf(group.sectionItems, rows) : null;
+        list.push({ guideCollapsibleSectionEntryRenderer: { ...group, sectionItems: shown || group.sectionItems, isCollapsed: false } });
+      }
+      return { ...data, items: list.length ? [{ guideSectionRenderer: { ...found.main.guideSectionRenderer, items: list } }] : [] };
+    }
     const items = [];
     if (buttons.length) items.push({ guideSectionRenderer: { ...found.main.guideSectionRenderer, items: buttons } });
     if (!hidden.has(CHANNELS)) {
@@ -292,7 +344,7 @@
   function noteSubscriptionsTitle(data) {
     try {
       const found = parts(data);
-      const head = found && subscriptionsTitle(found.subs);
+      const head = found && subscriptionsTitle(found);
       const title = head && head.formattedTitle;
       const text = title && (title.simpleText || (Array.isArray(title.runs) ? title.runs.map((r) => r.text).join('') : ''));
       if (!text || text === subsTitle) return;
@@ -319,11 +371,18 @@
   const ROW = 40;
   const BLOCK = 25;
   const LIST = 104;
+  // The newer build: what its one block takes besides its rows; what the group of channels
+  // takes besides its channels (its title row and its "Show more" row).
+  const FOX_BLOCK = 24;
+  const FOX_LIST = 82;
 
   function guess(data) {
-    const buttons = topButtons(parts(data));
+    const found = parts(data);
+    const buttons = topButtons(found);
     if (!buttons) return null;
-    const taken = BAR + (buttons.length ? buttons.length * ROW + BLOCK : 0) + LIST;
+    const taken = found.fox
+      ? BAR + FOX_BLOCK + buttons.length * ROW + FOX_LIST
+      : BAR + (buttons.length ? buttons.length * ROW + BLOCK : 0) + LIST;
     return Math.max(0, Math.floor((window.innerHeight - taken) / ROW));
   }
 
@@ -343,7 +402,15 @@
       const section = item && item[kindOf(item)];
       const items = block.querySelector(':scope > #items');
       if (!section || !Array.isArray(section.items) || !items) return false;
-      return Array.from(items.children).filter((el) => tall(el) > 0).length === section.items.length;
+      const rowsDrawn = Array.from(items.children).filter((el) => tall(el) > 0);
+      if (rowsDrawn.length !== section.items.length) return false;
+      // (newer build) the channels are inside a group of this block: as many rows there, too
+      return rowsDrawn.every((el, n) => {
+        const group = section.items[n].guideCollapsibleSectionEntryRenderer;
+        if (!group) return true;
+        const inside = el.querySelector('#section-items');
+        return !!inside && Array.from(inside.children).filter((row) => tall(row) > 0).length === group.sectionItems.length;
+      });
     });
   }
 
@@ -357,11 +424,22 @@
     const view = guide && guide.parentElement; // the part of the window the panel scrolls in
     if (!view) return null;
     // The block of channels is the one that starts with the "Subscriptions" title.
+    // In the newer build the channels are inside the group under that title; the tidy
+    // panel has no other group. A group the user has folded is left alone.
     let list = null;
+    let fox = false;
     for (const block of guide.querySelectorAll('#sections > *')) {
       const items = block.querySelector(':scope > #items');
       const title = items && items.querySelector(':scope > ytd-guide-collapsible-section-entry-renderer');
-      if (title && tall(title) > 0) list = items;
+      if (!title || !(tall(title) > 0)) continue;
+      const inside = title.querySelector('#section-items');
+      if (inside && inside.children.length) {
+        if (!(tall(inside) > 0)) return null;
+        list = inside;
+        fox = true;
+      } else {
+        list = items;
+      }
     }
     if (!list) return null;
     const fold = list.querySelector(':scope > ytd-guide-collapsible-entry-renderer');
@@ -382,7 +460,9 @@
       }
     }
     const room = tall(view);
-    const all = tall(guide);
+    // What the panel holds. The newer build stretches the panel to the height of its part
+    // of the window, so there the heights of what is in it are added up.
+    const all = fox ? Array.from(guide.children).reduce((sum, el) => sum + tall(el), 0) : tall(guide);
     if (!row || !room || !all) return null;
     // One pixel is kept free, so that rounding can never leave the panel a hair too tall.
     return { rows: Math.max(0, Math.floor((room - 1 - (all - channels)) / row)), room, drawn: drawn(guide) };

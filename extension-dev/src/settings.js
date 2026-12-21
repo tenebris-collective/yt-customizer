@@ -543,7 +543,7 @@
   // SUPPORT_TEST is for trying it out, never for a copy other people get: the notice
   // shows on every page that is loaded and the picture stays in the bar all the time.
   const SUPPORT_URL = 'https://ko-fi.com/ytcostumizer';
-  const SUPPORT_TEST = true;
+  const SUPPORT_TEST = false;
   const SUPPORT_FIRST_MIN = 6000;
   const SUPPORT_GAP_DAYS = [183, 300];
   const SUPPORT_EMOTE_EVERY_MIN = 600;
