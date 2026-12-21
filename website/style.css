@@ -158,6 +158,9 @@ section {
   font-size: 0.95rem;
 }
 .store em { margin-left: 0.4rem; color: var(--muted); font-style: normal; font-size: 0.85rem; }
+a.store { color: var(--text); text-decoration: none; border-color: var(--accent); }
+a.store em { color: var(--accent-text); }
+a.store:hover { background: var(--surface-2); }
 
 /* ---- the model page ---- */
 

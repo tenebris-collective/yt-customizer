@@ -14,6 +14,13 @@ def abi = project.findProperty('abi') ?: 'x86_64'
 // the extension's saved settings belong to this id. (Also in Engine.java.)
 def geckoExtensionId = '{5b0e7c2a-9d14-4f63-8a1e-3c7b2f90d6a4}'
 
+// The signing key of the app that other people get (flavor "pub"). It is NOT in the project
+// and must never be: it lives in ..\..\yt-customizer-keys\ (see the README there). Without
+// that folder the release build has no signature and cannot be installed.
+def releaseKeys = new Properties()
+def releaseKeysFile = rootProject.file('../../yt-customizer-keys/keystore.properties')
+if (releaseKeysFile.exists()) releaseKeysFile.withInputStream { releaseKeys.load(it) }
+
 android {
     namespace 'com.ytcustomizer.browsertest'
     // GeckoView 162 and the AndroidX libraries it brings need SDK level 37 to compile
@@ -32,8 +39,32 @@ android {
         ndk { abiFilters abi }
     }
 
-    // Two apps from one source:
-    //   full  the real app, with the published extension (..\extension);
+    signingConfigs {
+        release {
+            if (releaseKeys['storeFile']) {
+                storeFile file(releaseKeys['storeFile'])
+                storePassword releaseKeys['storePassword']
+                keyAlias releaseKeys['keyAlias']
+                keyPassword releaseKeys['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig releaseKeys['storeFile'] ? signingConfigs.release : null
+        }
+    }
+
+    // Four apps from one source:
+    //   pub   the app that other people download (GitHub Releases): its own application id,
+    //         which must NEVER change once released (it is what makes an update an update),
+    //         the published extension (..\extension) with the donation reminders' test mode
+    //         switched off in the copy, no looking into its pages from a computer. Built as
+    //         "release" and signed with the key above:
+    //             gradle assemblePubRelease -Pabi=arm64-v8a
+    //   full  the owner's own app, with the published extension (..\extension);
     //   dev   a second app next to it for testing, with the working copy (..\extension-dev);
     //   guest the same as dev, a third app that nobody signs in to: for tests that play a
     //         video or search, which signed in would land in the account's history.
@@ -45,6 +76,11 @@ android {
     // built for a phone.
     flavorDimensions = ['kind']
     productFlavors {
+        pub {
+            dimension 'kind'
+            applicationId 'com.ytcustomizer.app'
+            buildConfigField 'boolean', 'DEVTOOLS', 'false'
+        }
         full {
             dimension 'kind'
             buildConfigField 'boolean', 'DEVTOOLS', (abi == 'x86_64').toString()
@@ -101,6 +137,12 @@ abstract class PrepareExtension extends DefaultTask {
     @Input
     abstract Property<Boolean> getRefuseTestCopy()
 
+    // The app that other people get: the donation reminders' test mode is switched off in
+    // the copy (so the owner can keep it on in their own browser), and a copy without the
+    // real donation address is refused.
+    @Input
+    abstract Property<Boolean> getPublicCopy()
+
     @OutputDirectory
     abstract DirectoryProperty getOutputDir()
 
@@ -123,6 +165,18 @@ abstract class PrepareExtension extends DefaultTask {
                 target.bytes = f.bytes
             }
         }
+        if (publicCopy.get()) {
+            File settingsFile = new File(to, 'src/settings.js')
+            String text = settingsFile.getText('UTF-8')
+            if (text.contains("const SUPPORT_URL = 'https://ko-fi.com/'") || text.contains("const SUPPORT_URL = ''")) {
+                throw new GradleException("${from} has no real donation address (SUPPORT_URL in src\\settings.js): the public app is not built from it.")
+            }
+            text = text.replace('const SUPPORT_TEST = true;', 'const SUPPORT_TEST = false;')
+            if (!text.contains('const SUPPORT_TEST = false;')) {
+                throw new GradleException("${from}: SUPPORT_TEST was not found in src\\settings.js as expected, so test mode could not be switched off for the public app.")
+            }
+            settingsFile.setText(text, 'UTF-8')
+        }
         File manifestFile = new File(to, 'manifest.json')
         Map manifest = new JsonSlurper().parse(manifestFile, 'UTF-8') as Map
         Map specific = (manifest.browser_specific_settings ?: [:]) as Map
@@ -141,11 +195,12 @@ abstract class PrepareExtension extends DefaultTask {
 
 androidComponents {
     onVariants(selector().all()) { variant ->
-        String folder = variant.flavorName == 'full' ? '../extension' : '../extension-dev'
+        String folder = variant.flavorName in ['full', 'pub'] ? '../extension' : '../extension-dev'
         def task = tasks.register("prepare${variant.name.capitalize()}Extension", PrepareExtension) {
             source.set(rootProject.layout.projectDirectory.dir(folder))
             geckoId.set(geckoExtensionId)
             refuseTestCopy.set(variant.flavorName == 'full')
+            publicCopy.set(variant.flavorName == 'pub')
         }
         variant.sources.assets.addGeneratedSourceDirectory(task, { it.outputDir })
     }

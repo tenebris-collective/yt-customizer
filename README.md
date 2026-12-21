@@ -36,6 +36,15 @@ permission: to store your settings. You can read the code here to check.
 3. Firefox: run `node tools/package.mjs --unpacked` and load `dist/firefox` from
    `about:debugging` → This Firefox → Load Temporary Add-on.
 
+## Android app
+
+A small browser for YouTube with the extension built in (it uses Mozilla's GeckoView
+engine). Download the newest `.apk` from
+[Releases](https://github.com/tenebris-collective/yt-customizer/releases/latest): the `arm64` file is the one for
+phones. Android asks once whether your browser may install apps; after that, open the file.
+The app does not update by itself: a newer version is installed over the old one, and
+your settings and sign-in stay.
+
 ## What is in here
 
 | Folder | What |

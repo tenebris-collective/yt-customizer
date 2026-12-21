@@ -12,6 +12,11 @@ find, fix, test and publish. Write to them in short, simple English.
 - An Android browser app ("YT", GeckoView) that shows YouTube with the same extension built in.
 - No ads, no data collection, no paid version. The extension makes no requests of its own.
 
+The source is public at `https://github.com/tenebris-collective/yt-customizer` (GPL-3.0). The
+project folder is a git repository; the author is set in the repo's own git config. Push
+only when the owner asks, and never add anything the `.gitignore` keeps out (test browser
+profiles, built apps, keys).
+
 ## Folders
 
 | Path | What |
@@ -120,6 +125,17 @@ Firefox desktop: `node tools\ff.mjs`; Mozilla's check: `npx --yes web-ext lint -
    `dist\firefox\`), then the lint above.
 4. Signed-in check with the published build (`tb.mjs start`, Home/Subscriptions only).
 5. App: build, `adb -s emulator-5554 install -r`, one APK at a time.
+
+**The app other people download** is flavor `pub`, application id `com.ytcustomizer.app`
+(never change it), built as `assemblePubRelease` (`"-Pabi=arm64-v8a"` for phones, default
+`x86_64` to test on the emulator) and published on GitHub Releases
+(`gh release create app-v<version> <files>`). Raise `versionCode` and `versionName` in
+`android-test\app\build.gradle` for every release. Its signing key is in
+`..\yt-customizer-keys\` (outside the repository; never upload, print or move it; without it
+no update can ever be made). The build switches the donation reminders' test mode off in
+its own copy of the extension, so the owner's browser can stay in test mode. A release
+build cannot be looked into with `gv.mjs`: test it on the emulator with taps and pictures
+of the signed-out app.
 
 **Test copy:** while `SUPPORT_TEST = true` or `SUPPORT_URL` is the placeholder in
 `src\settings.js`, `package.mjs` writes no store zips and the `full` app refuses to build.
