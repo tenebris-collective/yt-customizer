@@ -157,7 +157,8 @@ phone site or new files waits for a person.
 - **Before working here: `git pull --rebase`**, the server may have published since.
 - Use version numbers above the newest `v*` tag.
 - `tools/brave-update.mjs` (Windows task "YT Customizer update") brings a tagged version into
-  `dist\chromium\`. The stores and the Android app are not automatic.
+  `dist\chromium\`. The server also sends tagged versions to the Chrome and Firefox stores
+  once a store has approved the first version. The Android app is not automatic.
 
 ## Security notes
 
