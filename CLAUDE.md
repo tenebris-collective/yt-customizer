@@ -146,6 +146,19 @@ always has it off, because `package.mjs` switches it off inside the store zips a
 the owner's Brave) get the source as it is. Without the real donation address no store zip
 is made.
 
+## Automatic fixes (the home server)
+
+The owner's server checks YouTube every morning. When a check fails, Claude there prepares a
+fix, a separate job tests it signed out and signed in, a guard and a second reviewer judge
+it, and it is pushed to `main` as "Automatic fix: ..." with the next version number and a
+tag `v<version>` (the owner chose this, without approval by a person). It may only change
+the scripts for the computer site and `tools/yt-inventory.mjs`; anything about ads, settings, the
+phone site or new files waits for a person.
+- **Before working here: `git pull --rebase`**, the server may have published since.
+- Use version numbers above the newest `v*` tag.
+- `tools/brave-update.mjs` (Windows task "YT Customizer update") brings a tagged version into
+  `dist\chromium\`. The stores and the Android app are not automatic.
+
 ## Security notes
 
 - Everything from the page is treated as untrusted: values the MAIN-world scripts send
