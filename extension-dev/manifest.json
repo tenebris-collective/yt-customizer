@@ -43,7 +43,6 @@
         "src/page.js",
         "src/page-guide.js",
         "src/page-cards.js",
-        "src/page-groups.js",
         "src/page-player.js"
       ],
       "run_at": "document_start",
@@ -57,11 +56,7 @@
         "src/settings.js",
         "src/presets.js",
         "src/support.js",
-        "src/content.js",
-        "src/groups-edit.js",
-        "src/groups-bar.js",
-        "src/groups-feed.js",
-        "src/groups-panel.js"
+        "src/content.js"
       ],
       "run_at": "document_start"
     },

@@ -47,13 +47,11 @@
   let tidy = false; // the tidy side panel is switched on
   let hidden = new Set(); // its buttons that are switched off, and CHANNELS if that block is
   let fill = false; // the channels fill the free height of the panel, and no more
-  let extra = 0; // rows of the extension's own in the panel: the subscription groups (groups-panel.js)
   let rows = null; // how many channels that is (see "how many channels fit"); null: not known yet
   let logoToSubs = false; // the logo opens Subscriptions
   let subsTitle = ''; // YouTube's own word for "Subscriptions", once the panel's data has come
 
   function readSettings() {
-    extra = Math.min(Math.max(Math.floor(Number(document.documentElement.getAttribute('data-ytc-panel-rows'))) || 0, 0), 100);
     try {
       const raw = document.documentElement.getAttribute('data-ytc-settings');
       const all = (raw && JSON.parse(raw)) || {};
@@ -385,7 +383,7 @@
     const taken = found.fox
       ? BAR + FOX_BLOCK + buttons.length * ROW + FOX_LIST
       : BAR + (buttons.length ? buttons.length * ROW + BLOCK : 0) + LIST;
-    return Math.max(0, Math.floor((window.innerHeight - taken) / ROW) - extra);
+    return Math.max(0, Math.floor((window.innerHeight - taken) / ROW));
   }
 
   const tall = (el) => el.getBoundingClientRect().height;
@@ -770,7 +768,6 @@
 
   readSettings();
   document.addEventListener('ytc-settings', settingsChanged);
-  document.addEventListener('ytc-panel-rows', settingsChanged); // groups came or went
   window.addEventListener('resize', fitSoon);
   for (const tag of Object.keys(KINDS)) {
     customElements.whenDefined(tag).then(() => {

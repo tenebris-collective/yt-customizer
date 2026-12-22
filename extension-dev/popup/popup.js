@@ -4,8 +4,6 @@
 //  - Feeds: one switch per part of the feeds that can be hidden, and the marks in search.
 //  - Look: what happens to watched videos, previews on hover, calmer titles and pictures.
 //  - Block: the lists of blocked channels and words.
-//  - Groups: the subscription groups: rename, order, delete, take channels out. (They are
-//    made on YouTube's "All subscriptions" page.) Only on a computer.
 //  - Panel: one switch for the tidy side panel, one per button of its top block, two for
 //    the list of channels under them; and the switch for the logo above it.
 //  - Video: one switch per part of the video page that can be hidden, and how videos play.
@@ -46,7 +44,7 @@
   // ---- tabs ----
   // The popup opens on the tab that was used last.
 
-  const tabs = Array.from(document.querySelectorAll('.tabs [data-tab]')).filter((t) => !(phone && t.dataset.only === 'desktop'));
+  const tabs = Array.from(document.querySelectorAll('.tabs [data-tab]'));
   const panels = Array.from(document.querySelectorAll('[data-panel]'));
 
   function showTab(name) {
@@ -550,323 +548,6 @@
     if (here) changeLists({ ...lists, channels: [...lists.channels, { id: here.id, handle: here.handle, name: here.name }] });
   });
 
-  // ---- subscription groups ----
-  // Every change goes through YTC.changeGroups, which changes what is stored at that moment.
-  // Groups are found by their id there, never by their place in the list shown here.
-
-  const CHANNELS_STEP = 100; // channels shown at first in an open group, and added by "Show more"
-  const groupsEl = $('groups-list');
-  const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
-  let groups = null; // null: not read (yet)
-  // The open group (one at a time), what is being done with it ('', 'rename' or 'delete'),
-  // the name being typed, the text to find a channel by, and how many channels show.
-  let at = { id: '', doing: '', draft: '', find: '', show: CHANNELS_STEP };
-  const openGroup = (id) => { at = { id, doing: '', draft: '', find: '', show: CHANNELS_STEP }; };
-
-  bind('groups-on', (s) => s.groups.on, (s, on) => ({ ...s, groups: { ...s.groups, on } }));
-  bind('groups-panel', (s) => s.groups.panel, (s, panel) => ({ ...s, groups: { ...s.groups, panel } }));
-  bind('groups-feeds', (s) => s.groups.feeds, (s, feeds) => ({ ...s, groups: { ...s.groups, feeds } }));
-  // The other switches do nothing while the groups are off.
-  function showGroupSwitches() {
-    for (const id of ['groups-panel', 'groups-feeds']) {
-      $(id).disabled = !settings.groups.on;
-      $(`${id}-row`).classList.toggle('off', !settings.groups.on);
-    }
-  }
-  plain.push(showGroupSwitches);
-  $('groups-on').addEventListener('change', showGroupSwitches);
-  $('groups-page').addEventListener('click', () => api.tabs.create({ url: 'https://www.youtube.com/feed/channels' }));
-
-  function groupsTrouble(text, again) {
-    $('groups-text').textContent = text;
-    $('groups-again').hidden = !again;
-    $('groups-note').hidden = !text;
-  }
-
-  // A button of the list. `key` names it, so that the focus finds it again after a redraw.
-  function groupButton(className, text, key, label, onClick) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = className;
-    button.textContent = text;
-    button.dataset.key = key;
-    if (label) {
-      button.title = label;
-      button.setAttribute('aria-label', label);
-    }
-    button.addEventListener('click', onClick);
-    return button;
-  }
-
-  // Change the stored groups, then `then()`, then redraw with the focus on the first of the keys that is there.
-  async function editGroups(fn, then, ...focus) {
-    try {
-      const next = await YTC.changeGroups(fn);
-      groupsTrouble('');
-      groups = next;
-      if (then) then();
-      showGroups(...focus);
-    } catch {
-      groupsTrouble('This could not be saved. Nothing was changed.');
-    }
-  }
-  const editGroup = (id, fn, then, ...focus) => editGroups((all) => {
-    const group = all.list.find((g) => g.id === id);
-    if (!group) return null; // deleted in another tab
-    fn(group, all);
-    return all;
-  }, then, ...focus);
-
-  function moveGroup(group, by) {
-    const way = by < 0 ? 'up' : 'down';
-    editGroup(group.id, (g, all) => {
-      const from = all.list.indexOf(g);
-      const to = Math.min(all.list.length - 1, Math.max(0, from + by));
-      all.list.splice(from, 1);
-      all.list.splice(to, 0, g);
-    }, () => {
-      const place = groups.list.findIndex((g) => g.id === group.id) + 1;
-      if (place) $('groups-say').textContent = `${group.name}: ${place} of ${groups.list.length}`;
-    }, `${way}:${group.id}`, `${way === 'up' ? 'down' : 'up'}:${group.id}`);
-  }
-
-  function renameForm(group) {
-    const form = document.createElement('form');
-    form.className = 'add rename';
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.dir = 'auto';
-    input.autocomplete = 'off';
-    input.spellcheck = false;
-    input.value = at.draft;
-    input.dataset.key = 'name';
-    input.setAttribute('aria-label', `New name of “${group.name}”`);
-    input.addEventListener('input', (event) => {
-      // (maxlength would count an emoji as two signs or more)
-      const signs = Array.from(input.value);
-      if (!event.isComposing && signs.length > YTC.GROUP_NAME_MAX) input.value = signs.slice(0, YTC.GROUP_NAME_MAX).join('');
-      at.draft = input.value;
-    });
-    const save = document.createElement('button');
-    save.type = 'submit';
-    save.textContent = 'Save';
-    save.dataset.key = 'name-save';
-    const stop = () => {
-      at.doing = '';
-      showGroups('rename');
-    };
-    form.append(input, save, groupButton('', 'Cancel', 'name-cancel', '', stop));
-    form.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape' || event.isComposing) return;
-      event.preventDefault(); // (Escape would close the popup)
-      stop();
-    });
-    form.addEventListener('submit', (event) => {
-      event.preventDefault();
-      const name = YTC.groupName(input.value);
-      if (!name) {
-        refuse(input);
-        return;
-      }
-      editGroup(group.id, (g) => { g.name = name; }, () => { at.doing = ''; }, 'rename');
-    });
-    return form;
-  }
-
-  function groupHead(group, i, last) {
-    const open = at.id === group.id;
-    const head = document.createElement('div');
-    head.className = 'head';
-    const opener = groupButton('open', '', `open:${group.id}`, '', () => {
-      openGroup(open ? '' : group.id);
-      showGroups(`open:${group.id}`);
-    });
-    opener.setAttribute('aria-expanded', String(open));
-    const name = document.createElement('span');
-    name.className = 'name';
-    name.dir = 'auto';
-    name.textContent = group.name;
-    name.title = group.name;
-    const size = document.createElement('small');
-    size.textContent = count(group.channels.length, 'channel');
-    opener.append(name, ' ', size);
-    const up = groupButton('move', '↑', `up:${group.id}`, `Move “${group.name}” up`, () => moveGroup(group, -1));
-    const down = groupButton('move', '↓', `down:${group.id}`, `Move “${group.name}” down`, () => moveGroup(group, 1));
-    up.disabled = i === 0;
-    down.disabled = i === last;
-    head.append(opener, up, down);
-    return head;
-  }
-
-  function deleteQuestion(group) {
-    const box = document.createElement('div');
-    box.className = 'sure';
-    const text = document.createElement('p');
-    text.id = 'group-sure';
-    text.textContent = 'Delete this group? You stay subscribed to its channels.';
-    const yes = groupButton('', 'Delete', 'delete-yes', '', () => {
-      const place = groups.list.findIndex((g) => g.id === group.id);
-      const near = groups.list[place + 1] || groups.list[place - 1];
-      editGroups((all) => ({ ...all, list: all.list.filter((g) => g.id !== group.id) }), () => {
-        openGroup('');
-        $('groups-say').textContent = `${group.name} is deleted.`;
-        if (!near) $('groups-page').focus();
-      }, near && `open:${near.id}`);
-    });
-    const no = groupButton('', 'Keep', 'delete-no', '', () => {
-      at.doing = '';
-      showGroups('delete');
-    });
-    for (const button of [yes, no]) button.setAttribute('aria-describedby', text.id);
-    const line = document.createElement('div');
-    line.className = 'actions';
-    line.append(yes, no);
-    box.append(text, line);
-    return box;
-  }
-
-  // The channels of the open group. A group can have 2000: only a part is drawn at first.
-  function fillChannels(ul, group) {
-    const find = at.find.trim().toLowerCase();
-    const found = find ? group.channels.filter((c) => [c.name, c.handle, c.id].some((x) => x.toLowerCase().includes(find))) : group.channels;
-    const shown = found.slice(0, at.show);
-    ul.replaceChildren(...shown.map((c, i) => {
-      const li = document.createElement('li');
-      const name = document.createElement('span');
-      name.className = 'name';
-      name.dir = 'auto';
-      const called = c.name || c.handle || c.id;
-      name.textContent = called;
-      if (c.name && c.handle) {
-        const handle = document.createElement('small');
-        handle.textContent = c.handle;
-        name.append(handle);
-      }
-      const near = shown[i + 1] || shown[i - 1];
-      li.append(name, groupButton('remove', '×', `out:${c.id}`, `Take ${called} out of this group`, () => {
-        editGroup(group.id, (g) => { g.channels = g.channels.filter((x) => x.id !== c.id); }, () => {
-          $('groups-say').textContent = `${called} is out of the group.`;
-        }, near && `out:${near.id}`, 'find', `open:${group.id}`);
-      }));
-      return li;
-    }));
-    if (!group.channels.length) ul.append(emptyLine('No channel is in this group.'));
-    else if (!found.length) ul.append(emptyLine('No channel found.'));
-    if (found.length > shown.length) {
-      const li = document.createElement('li');
-      li.append(groupButton('link', `Show more (${found.length - shown.length} left)`, 'more', '', () => {
-        const next = found[shown.length];
-        at.show += CHANNELS_STEP;
-        showGroups(`out:${next.id}`);
-      }));
-      ul.append(li);
-    }
-  }
-
-  function groupBody(group) {
-    const body = document.createElement('div');
-    body.className = 'inside';
-    if (at.doing === 'delete') {
-      body.append(deleteQuestion(group));
-    } else if (!at.doing) {
-      const line = document.createElement('div');
-      line.className = 'do';
-      line.append(
-        groupButton('link', 'Rename', 'rename', '', () => {
-          at.doing = 'rename';
-          at.draft = group.name;
-          showGroups('name');
-          document.activeElement.select?.();
-        }),
-        groupButton('link', 'Delete', 'delete', '', () => {
-          at.doing = 'delete';
-          showGroups('delete-no');
-        }),
-      );
-      body.append(line);
-    }
-    const ul = document.createElement('ul');
-    ul.className = 'list';
-    ul.setAttribute('aria-label', `Channels in “${group.name}”`);
-    if (group.channels.length > 10) {
-      const find = document.createElement('input');
-      find.type = 'text';
-      find.className = 'find';
-      find.placeholder = 'Find a channel in this group';
-      find.setAttribute('aria-label', find.placeholder);
-      find.autocomplete = 'off';
-      find.spellcheck = false;
-      find.value = at.find;
-      find.dataset.key = 'find';
-      find.addEventListener('input', () => {
-        at.find = find.value;
-        at.show = CHANNELS_STEP;
-        fillChannels(ul, group);
-        ul.scrollTop = 0;
-      });
-      body.append(find);
-    } else {
-      at.find = '';
-    }
-    fillChannels(ul, group);
-    body.append(ul);
-    return body;
-  }
-
-  // Draw the list anew. The focus goes to the first of the keys that is there; without
-  // keys (the groups were changed somewhere else) it stays where it was, as does the cursor.
-  function showGroups(...focus) {
-    if (phone || !groups) return;
-    const before = groupsEl.contains(document.activeElement) ? document.activeElement : null;
-    const cursor = before && before.type === 'text' ? [before.selectionStart, before.selectionEnd] : null;
-    const scrolled = groupsEl.querySelector('.list')?.scrollTop || 0;
-    if (at.id && !groups.list.some((g) => g.id === at.id)) openGroup('');
-    groupsEl.replaceChildren(...groups.list.map((group, i) => {
-      const li = document.createElement('li');
-      const open = at.id === group.id;
-      li.append(open && at.doing === 'rename' ? renameForm(group) : groupHead(group, i, groups.list.length - 1));
-      if (open) li.append(groupBody(group));
-      return li;
-    }));
-    if (!groups.list.length) groupsEl.append(emptyLine('No groups yet.'));
-    const list = groupsEl.querySelector('.list');
-    if (list) list.scrollTop = scrolled;
-    const keys = focus.filter(Boolean);
-    if (!keys.length && before) keys.push(before.dataset.key, `open:${at.id}`);
-    const all = Array.from(groupsEl.querySelectorAll('[data-key]'));
-    const target = keys.map((key) => all.find((el) => el.dataset.key === key && !el.disabled)).find(Boolean);
-    if (!target) return;
-    target.focus();
-    if (cursor && target.dataset.key === before.dataset.key) target.setSelectionRange(...cursor);
-  }
-
-  async function readGroups() {
-    try {
-      let [now, again] = await Promise.all([YTC.loadGroups(), YTC.loadGroups()]);
-      // A stored group without a proper id gets a new one at every reading, and could then
-      // not be found again to change it: such ids are stored once.
-      if (now.list.some((g, i) => again.list[i]?.id !== g.id)) now = await YTC.changeGroups((all) => all);
-      groups = now;
-      groupsTrouble('');
-      showGroups();
-    } catch {
-      groups = null;
-      groupsEl.replaceChildren();
-      groupsTrouble('Your groups could not be read. Nothing was changed.', true);
-    }
-  }
-
-  if (!phone) {
-    $('groups-again').addEventListener('click', readGroups);
-    readGroups();
-    YTC.onGroupsChange((next) => {
-      if (groups && JSON.stringify(next) === JSON.stringify(groups)) return; // this page's own change
-      groups = next;
-      groupsTrouble('');
-      showGroups();
-    });
-  }
-
   // ---- reset, and undo ----
   // "Reset all" and a press on a preset change many settings at once. What was set before
   // is kept until the next change, so that one click undoes it.
@@ -1113,14 +794,8 @@
 
   // ---- backup ----
 
-  let fileGroups = null; // the groups of a loaded file, while the question about them is open
-
-  async function saveBackup() {
-    // Groups that cannot be read are left out of the file (an empty list would say there are none).
-    const kept = await YTC.loadGroups().catch(() => null);
-    showNote($('backup-note'), kept ? '' : 'Your groups could not be read: the file is without them.');
+  function saveBackup() {
     const data = { app: 'YT Customizer', kind: 'backup', version: 1, saved: new Date().toISOString(), settings, lists, presets: saved };
-    if (kept) data.groups = kept;
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     link.download = `yt-customizer-backup-${data.saved.slice(0, 10)}.json`;
@@ -1128,84 +803,7 @@
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
   }
 
-  // The groups of the file added to those here, which come first and lose nothing. A group
-  // that is in both (the same one, or one of the same name) gets the channels it lacks.
-  function addedGroups(mine, theirs) {
-    const list = mine.list.map((g) => ({ ...g, channels: [...g.channels] }));
-    const here = [...list];
-    const same = (a, b) => a.toLowerCase() === b.toLowerCase();
-    for (const g of theirs.list) {
-      const twin = here.find((x) => x.id === g.id) || here.find((x) => same(x.name, g.name));
-      if (!twin) {
-        list.push(g);
-        continue;
-      }
-      const has = new Set(twin.channels.map((c) => c.id));
-      twin.channels.push(...g.channels.filter((c) => !has.has(c.id)));
-    }
-    return { ...mine, list };
-  }
-
-  const backupSay = (text) => showNote($('backup-note'), `${$('backup-note').textContent} ${text}`.trim());
-
-  function closeAsk() {
-    fileGroups = null;
-    $('backup-ask').hidden = true;
-  }
-
-  // Put groups from the file in. make(now) gives the groups to store, or null for none.
-  async function takeGroups(make) {
-    let wanted = null;
-    try {
-      const got = await YTC.changeGroups((now) => (wanted = make(now)));
-      groups = got;
-      showGroups();
-      if (!wanted) return;
-      const channels = (all) => all.list.reduce((n, g) => n + g.channels.length, 0);
-      const less = wanted.list.length > got.list.length || channels(wanted) > channels(got);
-      backupSay(`Subscription groups now: ${got.list.length}.${less ? ' Not everything from the file fitted.' : ''}`);
-    } catch {
-      backupSay('The subscription groups could not be loaded; yours were not changed.');
-    }
-  }
-
-  // The groups of a file. Where there are none yet they just go in; groups that are here
-  // are never replaced without asking.
-  async function loadFileGroups(raw) {
-    if (raw === undefined) return; // a file from before there were groups
-    const given = raw && Array.isArray(raw.list) ? raw.list.length : -1;
-    const theirs = YTC.cleanGroups(raw);
-    if (theirs.list.length < given || given < 0) backupSay('Some subscription groups in the file are damaged and were left out.');
-    if (!theirs.list.length) return; // nothing to put in; those here stay
-    let mine = 0;
-    await takeGroups((now) => {
-      if (!now.list.length) return theirs;
-      if (JSON.stringify(now.list) !== JSON.stringify(theirs.list)) mine = now.list.length;
-      return null;
-    });
-    if (!mine) return;
-    fileGroups = theirs;
-    $('backup-question').textContent = `The file has ${count(theirs.list.length, 'subscription group')}, and you have ${mine} here. What should happen?`;
-    $('backup-ask').hidden = false;
-    $('backup-add').focus();
-  }
-
-  function answer(id, make) {
-    $(id).addEventListener('click', async () => {
-      const theirs = fileGroups;
-      if (!theirs) return;
-      closeAsk();
-      $('backup-load').focus();
-      if (make) await takeGroups((now) => make(now, theirs));
-      else backupSay('Your subscription groups were kept.');
-    });
-  }
-  answer('backup-add', addedGroups);
-  answer('backup-replace', (now, theirs) => theirs);
-  answer('backup-keep', null);
-
-  async function loadBackup(text) {
-    closeAsk();
+  function loadBackup(text) {
     let data = null;
     try {
       data = JSON.parse(text);
@@ -1216,9 +814,7 @@
       showNote($('backup-note'), 'This is not a YT Customizer backup file. Nothing was changed.');
       return;
     }
-    const next = YTC.clean(data.settings);
-    // (a file from before there were groups says nothing about their switches)
-    change(data.settings.groups === undefined ? { ...next, groups: settings.groups } : next);
+    change(YTC.clean(data.settings));
     changeLists(data.lists);
     // A file from before there were presets has none: those here stay as they are.
     if (Array.isArray(data.presets)) {
@@ -1231,7 +827,6 @@
     }
     showAll();
     showNote($('backup-note'), `Loaded. Blocked channels: ${lists.channels.length}, blocked words: ${lists.words.length}.`);
-    await loadFileGroups(data.groups);
   }
 
   $('backup-save').addEventListener('click', saveBackup);
@@ -1242,7 +837,7 @@
   $('backup-file').addEventListener('change', async (event) => {
     const [file] = event.target.files;
     event.target.value = '';
-    if (file) await loadBackup(await file.text());
+    if (file) loadBackup(await file.text());
   });
 
   // ---- show it all, and keep in step if the settings change somewhere else ----

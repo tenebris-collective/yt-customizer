@@ -7,8 +7,6 @@
 //   ytc-live      it is live now          ytc-upcoming   it has not started yet
 //   ytc-members   it is for channel members only         ytc-short   it is a Short
 //   ytc-blocked   its channel is on the block list, or its title has a blocked word
-//   ytc-offgroup  (Subscriptions feed, while a subscription group is chosen) it is known to
-//                 be from channels outside the group
 // Nothing is hidden here; a mark by itself changes nothing on the page.
 //
 // With "calm" switched on it also changes what a card shows: a title written in capitals
@@ -16,7 +14,7 @@
 // (YouTube makes three of those for every video). Both can be switched back at any time.
 //
 // Settings and lists arrive from content.js in the data-ytc-settings and data-ytc-lists
-// attributes of <html>, the chosen group's channels from groups-bar.js in data-ytc-groups.
+// attributes of <html>.
 //
 // Everything here depends on the inside of YouTube's pages as they were in 2026-12. A card
 // whose data is not as expected gets no marks and is left exactly as YouTube made it.
@@ -44,9 +42,6 @@
   // Calm was switched off a moment ago: the next look at all cards puts back what it changed.
   let undoTitles = false;
   let undoThumbs = false;
-  // The chosen subscription group: { ids, handles, allHandles }, or null for none.
-  let group = null;
-  let undoGroup = false; // it was switched off a moment ago: the marks go
 
   function readJson(name) {
     try {
@@ -81,22 +76,6 @@
     // known by its channel's id alone, so an entry typed again as a name needs it).
     told.clear();
     round += 1;
-  }
-
-  function readGroup() {
-    const had = !!group;
-    group = null;
-    if (root.hasAttribute('data-ytc-groups')) {
-      const { channels } = readJson('data-ytc-groups');
-      if (Array.isArray(channels)) {
-        group = {
-          ids: new Set(channels.map((c) => c.id).filter(Boolean)),
-          handles: new Set(channels.map((c) => c.handle).filter(Boolean)),
-          allHandles: channels.every((c) => c.handle),
-        };
-      }
-    }
-    undoGroup = had && !group;
   }
 
   // ---- reading a card ----
@@ -310,50 +289,6 @@
     return false;
   }
 
-  // ---- subscription groups ----
-
-  // Every channel a card says it is from: a video made by several channels together names
-  // them all, in the list that opens from its line of names. null: it cannot be told (or the
-  // card has a sign of an ad), and then the card is never marked.
-  const owners = new WeakMap(); // a card's data -> { ids, handles } or null
-  function ownersOf(data) {
-    if (owners.has(data)) return owners.get(data);
-    let found = null;
-    try {
-      const c = data.content || data;
-      const lockup = c.lockupViewModel || (c.contentId ? c : null);
-      const video = c.videoRenderer || (c.videoId ? c : null);
-      const short = c.shortsLockupViewModel || (c.onTap && c.overlayMetadata ? c : null);
-      const post = c.postRenderer || (c.postId ? c : null);
-      if (AD_DATA.test(whole(data))) {
-        found = null;
-      } else if (short || post) {
-        const { id, handle } = (short ? shortFacts(short) : postFacts(post)).channel;
-        if (id) found = { ids: [id], handles: handle ? [handle] : [] };
-      } else if (lockup || video) {
-        const meta = lockup && lockup.metadata && lockup.metadata.lockupMetadataViewModel;
-        const said = whole(lockup ? [meta && meta.image, meta && meta.metadata] : [video.ownerText, video.longBylineText, video.shortBylineText]);
-        const ids = [...new Set(Array.from(said.matchAll(/"browseId":"(UC[\w-]{10,38})"/g), (m) => m[1]))];
-        const handles = [...new Set(Array.from(said.matchAll(/"(?:canonicalBaseUrl|url)":"(\/@[^"]+)"/g), (m) => handleOf(m[1])).filter(Boolean))];
-        // (made together, but the others are not named: not known)
-        const together = /"(?:showDialogCommand|showSheetCommand|avatarStackViewModel)"/.test(said);
-        if ((ids.length || handles.length) && !(together && Math.max(ids.length, handles.length) < 2)) found = { ids, handles };
-      }
-    } catch {
-      found = null;
-    }
-    owners.set(data, found);
-    return found;
-  }
-
-  function isOutside(data) {
-    const from = data && ownersOf(data);
-    if (!from) return false;
-    if (from.ids.length) return !from.ids.some((id) => group.ids.has(id));
-    // by handle only where the card has no id, and only if every handle of the group is known
-    return group.allHandles && !from.handles.some((handle) => group.handles.has(handle));
-  }
-
   // Tell content.js who a blocked channel is, so that an entry the user typed as a name or
   // a handle gets its id (and the list in the popup shows a name for it).
   const told = new Set();
@@ -525,9 +460,6 @@
       mark(el, 'ytc-blocked', blocked);
       if (blocked) learn(facts.channel);
     }
-    // (the page can get its label after its cards: asked on every look)
-    if (group) mark(el, 'ytc-offgroup', isOutside(data) && !!el.closest(SUBS_PAGE));
-    else if (undoGroup) mark(el, 'ytc-offgroup', false);
     // What a card shows is checked on every look: YouTube can redraw it at any time.
     if (el.localName === HOLDER || SHORTS.has(el.localName) || WHOSE_ONLY.has(el.localName)) return;
     if (calmTitles || undoTitles) {
@@ -608,7 +540,6 @@
     attempt(noteChannelHere);
     undoTitles = false;
     undoThumbs = false;
-    undoGroup = false;
   }
 
   let soon = 0;
@@ -638,10 +569,8 @@
 
   readSettings();
   readLists();
-  readGroup();
   document.addEventListener('ytc-settings', () => { readSettings(); lookAll(); });
   document.addEventListener('ytc-lists', () => { readLists(); lookAll(); });
-  document.addEventListener('ytc-groups', () => { readGroup(); lookAll(); });
   document.addEventListener('yt-navigate-finish', lookSoon);
   document.addEventListener('yt-page-data-updated', lookSoon);
   observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['src'] });

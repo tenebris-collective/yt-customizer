@@ -131,7 +131,6 @@
     phone: s.phone,
     start: s.start,
     presets: s.presets,
-    groups: s.groups,
   });
   const PRESET_READY = [
     {
@@ -207,11 +206,6 @@
   // how many presets there are (1 to PRESET_MAX). presets.list: the letter, the colour
   // (an id of PRESET_COLORS) and the name of each. A button shows for the ready-made
   // presets and for those the user saved settings in; an empty one has none.
-  // groups.on: the subscription groups (the groups themselves are stored apart, see
-  // cleanGroups). groups.panel: they are listed in YouTube's side panel, where a click opens
-  // the videos of a group (nothing shows there while groups.on is off). groups.feeds: a group with few videos on
-  // YouTube's page is filled up from its channels' public feeds. These are the only requests
-  // the extension makes itself, so it is off until the user wants it. Like the start page it is one choice for all modes: no preset changes it.
   const DEFAULTS = {
     perRow: { home: 0, subscriptions: 0, channel: 0, search: 0 },
     sidebar: { on: false, hide: [], fill: true, footer: false },
@@ -226,7 +220,6 @@
     player: { speed: 0, perChannel: false, quality: 0, theater: false, noAutoplay: false, noPause: false },
     phone: { perRow: { home: 0, subscriptions: 0, channel: 0, search: 0, shortsSubs: 0 }, bar: { on: false, show: [...BAR_DEFAULT] }, start: 'home', gear: true, keepPlace: true },
     presets: presetDefaults(),
-    groups: { on: false, panel: true, feeds: false },
   };
 
   const object = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
@@ -247,7 +240,6 @@
       player: { ...DEFAULTS.player },
       phone: { perRow: { ...DEFAULTS.phone.perRow }, bar: { on: false, show: [...BAR_DEFAULT] }, start: 'home', gear: true, keepPlace: true },
       presets: presetDefaults(),
-      groups: { on: object(from.groups).on === true, panel: object(from.groups).panel !== false, feeds: object(from.groups).feeds === true },
     };
 
     const off = Array.isArray(from.hide) ? from.hide : [];
@@ -316,10 +308,10 @@
   }
 
   // The settings a preset keeps: all of them but the presets' own (their number, letters
-  // and colours are not part of what a preset sets) the page YouTube opens on and
-  // the subscription groups, which are one choice for all modes.
+  // and colours are not part of what a preset sets) and the page YouTube opens on, which
+  // is one choice for all modes.
   function presetOf(settings) {
-    const { presets, start, groups, ...rest } = clean(settings);
+    const { presets, start, ...rest } = clean(settings);
     return rest;
   }
 
@@ -332,7 +324,7 @@
   function withPreset(settings, saved) {
     const ready = readyOf(saved);
     if (ready) return clean(ready.apply(clean(settings)));
-    const next = clean({ ...saved, presets: settings.presets, start: settings.start, groups: settings.groups });
+    const next = clean({ ...saved, presets: settings.presets, start: settings.start });
     if (next.previews === null && settings.previews === false) next.previews = true;
     return next;
   }
@@ -392,44 +384,6 @@
     return out;
   }
 
-  // ---- subscription groups ----
-  // Made by the user on the "All subscriptions" page: each group has a name and the channels
-  // that were ticked for it. A channel can be in several groups. Stored under the key
-  // "groups", on this computer only (they can be longer than a synced item may be), and in
-  // the backup file. Shape: { v: 1, list: [{ id, name, channels: [{ id, handle, name }] }] }.
-  // group.id: made once ("g" and eight signs), never shown, never changed.
-  // channel.id: "UC...", always there, the only thing channels are matched by; handle and
-  // name are only for showing.
-  const GROUPS_MAX = 50;
-  const GROUP_CHANNELS_MAX = 2000;
-  const GROUP_NAME_MAX = 40;
-  const CHANNEL_ID = /^UC[\w-]{10,38}$/;
-  const newGroupId = () => `g${Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => (n % 36).toString(36)).join('')}`;
-  const groupName = (x) => (typeof x === 'string' ? Array.from(x.replace(/\s+/g, ' ').trim()).slice(0, GROUP_NAME_MAX).join('').trim() : '');
-
-  function cleanGroups(raw) {
-    const out = { v: 1, list: [] };
-    const ids = new Set();
-    const given = object(raw).list;
-    for (const g of Array.isArray(given) ? given : []) {
-      const name = groupName(object(g).name);
-      if (!name || out.list.length >= GROUPS_MAX) continue;
-      const id = /^g[a-z0-9]{8}$/.test(g.id) && !ids.has(g.id) ? g.id : newGroupId();
-      ids.add(id);
-      const channels = [];
-      const seen = new Set();
-      for (const c of Array.isArray(g.channels) ? g.channels : []) {
-        const one = object(c);
-        if (typeof one.id !== 'string' || !CHANNEL_ID.test(one.id) || seen.has(one.id) || channels.length >= GROUP_CHANNELS_MAX) continue;
-        seen.add(one.id);
-        const handle = text(one.handle, 60).toLowerCase();
-        channels.push({ id: one.id, handle: /^@[^\s/]+$/.test(handle) ? handle : '', name: text(one.name, 120) });
-      }
-      out.list.push({ id, name, channels });
-    }
-    return out;
-  }
-
   // What the user typed to block a channel: an address of its page, a handle or a name.
   function channelFrom(typed) {
     const t = text(typed, 200);
@@ -465,34 +419,6 @@
     } catch {
       return cleanLists(null);
     }
-  }
-
-  async function loadGroups() {
-    const got = await api.storage.local.get('groups'); // (an error goes to the caller: writing over groups that could not be read would lose them)
-    return cleanGroups(got.groups);
-  }
-
-  // Every change of the groups goes through here: it reads what is stored now, changes that
-  // and writes it, one change after the other, so two open pages do not undo each other's.
-  // fn gets the groups and gives back the changed ones (or null for "no change").
-  let groupsQueue = Promise.resolve();
-  function changeGroups(fn) {
-    const next = groupsQueue.then(async () => {
-      const now = await loadGroups();
-      const changed = fn(structuredClone(now));
-      if (!changed) return now;
-      const groups = cleanGroups(changed);
-      await api.storage.local.set({ groups });
-      return groups;
-    });
-    groupsQueue = next.catch(() => {});
-    return next;
-  }
-
-  function onGroupsChange(fn) {
-    api.storage.onChanged.addListener((changes, where) => {
-      if (changes.groups && where === 'local') fn(cleanGroups(changes.groups.newValue));
-    });
   }
 
   // Writes go out one at a time; while one is under way only the newest value waits.
@@ -720,7 +646,6 @@
     PAGES, PER_ROW_MAX, SIDEBAR_BUTTONS, SIDEBAR_CHANNELS, PARTS, WATCHED_MODES, SPEEDS, QUALITIES, DEFAULTS,
     BAR_BUTTONS, BAR_DEFAULT, PHONE_PER_ROW_MAX, START_PAGES, PRESET_MAX, PRESET_COLORS, PRESET_READY, PRESET_NAME_MAX,
     clean, cleanLists, channelFrom, load, save, onChange, loadLists, saveLists, onListsChange,
-    GROUPS_MAX, GROUP_NAME_MAX, newGroupId, groupName, cleanGroups, loadGroups, changeGroups, onGroupsChange,
     presetOf, withPreset, isPreset, pressPreset, loadPresets, savePreset, onPresetsChange, loadPresetBack, savePresetBack,
     SUPPORT_URL, SUPPORT_TEST, SUPPORT_EMOTES, supportEmoteUrl, loadSupport, onSupportChange, supportMinute, supportDue, supportEmote, supportAsked, supportNever,
   };
