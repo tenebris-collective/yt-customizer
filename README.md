@@ -42,8 +42,9 @@ A small browser for YouTube with the extension built in (it uses Mozilla's Gecko
 engine). Download the newest `.apk` from
 [Releases](https://github.com/tenebris-collective/yt-customizer/releases/latest): the `arm64` file is the one for
 phones. Android asks once whether your browser may install apps; after that, open the file.
-The app does not update by itself: a newer version is installed over the old one, and
-your settings and sign-in stay.
+From version 0.4 on the app updates itself: once a day, on Wi-Fi and while charging, it looks
+here for a new version. It sends nothing about you, and you can switch it off (Settings →
+Updates of the app). Your settings and sign-in stay.
 
 ## What is in here
 

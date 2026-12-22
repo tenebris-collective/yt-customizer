@@ -437,10 +437,11 @@ public class MainActivity extends Activity {
                 && trigger.startsWith(ours.metaData.baseUrl);
     }
 
-    // ytc-app://extensions and ytc-app://settings
+    // ytc-app://extensions, ytc-app://updates and ytc-app://settings
     private void appAddress(Uri u) {
         String what = u.getHost() == null ? "" : u.getHost();
         if (what.equals("extensions")) openExtensionsScreen();
+        else if (what.equals("updates") && Updates.supported() && !isFinishing()) Updates.show(this);
         else if (what.equals("settings")) openOurSettings();
     }
 
@@ -735,12 +736,14 @@ public class MainActivity extends Activity {
         menu.getMenu().add(0, 2, 1, R.string.extensions);
         menu.getMenu().add(0, 3, 2, R.string.back_to_youtube);
         menu.getMenu().add(0, 4, 3, R.string.reload);
+        if (Updates.supported()) menu.getMenu().add(0, 5, 4, R.string.app_updates);
         menu.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case 1: openOurSettings(); return true;
                 case 2: openExtensionsScreen(); return true;
                 case 3: main.loadUri(YOUTUBE); return true;
                 case 4: main.reload(); return true;
+                case 5: Updates.show(this); return true;
                 default: return false;
             }
         });
@@ -766,7 +769,7 @@ public class MainActivity extends Activity {
     void openOptions(WebExtension ext) {
         String url = ext.metaData.optionsPageUrl;
         if (url == null) return;
-        if (Engine.isOurs(ext)) url += (url.contains("?") ? "&" : "?") + "app";
+        if (Engine.isOurs(ext)) url += (url.contains("?") ? "&" : "?") + (Updates.supported() ? "app&updates" : "app");
         GeckoSession s = newPanelSession(ext);
         s.open(runtime);
         showPanel(s, ext);
@@ -892,6 +895,7 @@ public class MainActivity extends Activity {
     protected void onStart() {
         super.onStart();
         started = true;
+        Updates.onStart(this);
         if (goneWhileAway) bringBack(null);
         main.setActive(true);
         if (panel != null) panel.setActive(true);
@@ -902,6 +906,7 @@ public class MainActivity extends Activity {
     protected void onStop() {
         super.onStop();
         started = false;
+        Updates.onStop(this);
         main.setActive(false);
         if (panel != null) panel.setActive(false);
     }

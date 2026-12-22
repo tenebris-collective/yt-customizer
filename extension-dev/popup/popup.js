@@ -437,6 +437,8 @@
     : { ...settings, start: startPage.value })));
   // The app watches for this address and shows its own page of extensions instead of loading it.
   $('open-extensions').addEventListener('click', () => { location.href = 'ytc-app://extensions'; });
+  $('open-updates').hidden = !params.has('updates'); // only the app that updates itself says so
+  $('open-updates').addEventListener('click', () => { location.href = 'ytc-app://updates'; });
 
   // ---- blocked channels and words ----
 

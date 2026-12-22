@@ -14,6 +14,23 @@
     <string name="reload_page">Reload the page</string>
     <string name="no_app">No app on this phone can open this link.</string>
 
+    <!-- updates of the app itself -->
+    <string name="app_updates">Updates</string>
+    <string name="app_updates_title">YT %1$s</string>
+    <string name="app_updates_on">Automatic updates are on. Once a day, on Wi-Fi and while charging, the app looks on GitHub for a new version. Nothing about you is sent.</string>
+    <string name="app_updates_off">Automatic updates are off. When YouTube changes something, parts of this app can stop working until you update it.</string>
+    <string name="app_updates_look">Look now</string>
+    <string name="app_updates_turn_on">Turn on</string>
+    <string name="app_updates_turn_off">Turn off</string>
+    <string name="app_updates_looking">Looking for a new version…</string>
+    <string name="app_updates_none">You have the newest version</string>
+    <string name="app_updates_failed">Could not get the update. Try again later.</string>
+    <string name="app_update_title">Version %1$s is ready</string>
+    <string name="app_update_text">The app closes for a moment while it is updated.</string>
+    <string name="app_update_text_allow">On the next screen, let YT install apps. After that, come back here. It is needed only once.</string>
+    <string name="app_update_now">Update</string>
+    <string name="app_update_later">Later</string>
+
     <!-- questions from pages -->
     <string name="page_says">This page says</string>
     <string name="site_says">%1$s says</string>

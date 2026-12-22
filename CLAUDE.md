@@ -129,8 +129,8 @@ Firefox desktop: `node tools\ff.mjs`; Mozilla's check: `npx --yes web-ext lint -
 **The app other people download** is flavor `pub`, application id `com.ytcustomizer.app`
 (never change it), built as `assemblePubRelease` (`"-Pabi=arm64-v8a"` for phones, default
 `x86_64` to test on the emulator) and published on GitHub Releases
-(`gh release create app-v<version> <files>`). Raise `versionCode` and `versionName` in
-`android-test\app\build.gradle` for every release. Its signing key is in
+by the home server (below). Raise `appVersion` in `android-test\app\build.gradle` for every
+release, and never make a release without its `app-update.json`: the apps look for that file. Its signing key is in
 `..\yt-customizer-keys\` (outside the repository; never upload, print or move it; without it
 no update can ever be made). The build switches the donation reminders' test mode off in
 its own copy of the extension, so the owner's browser can stay in test mode. A release
@@ -152,13 +152,19 @@ The owner's server checks YouTube every morning. When a check fails, Claude ther
 fix, a separate job tests it signed out and signed in, a guard and a second reviewer judge
 it, and it is pushed to `main` as "Automatic fix: ..." with the next version number and a
 tag `v<version>` (the owner chose this, without approval by a person). It may only change
-the scripts for the computer site and `tools/yt-inventory.mjs`; anything about ads, settings, the
-phone site or new files waits for a person.
+the scripts in `extension-dev\src` for the computer and the phone site (`content.js`, `page*.js`,
+`m-*.js`) and `tools/yt-inventory.mjs`; anything about ads, settings or new files waits for a
+person. The phone site is checked signed out, in the guest app on a simulated phone.
 - **Before working here: `git pull --rebase`**, the server may have published since.
 - Use version numbers above the newest `v*` tag.
 - `tools/brave-update.mjs` (Windows task "YT Customizer update") brings a tagged version into
   `dist\chromium\`. The server also sends tagged versions to the Chrome and Firefox stores
-  once a store has approved the first version. The Android app is not automatic.
+  once a store has approved the first version.
+- The app: when `appVersion` in `android-test\app\build.gradle` on `main` is higher than the
+  newest release, the server builds, signs and releases it; installed apps update themselves
+  (`Updates.java`, only in flavor `pub`). A fix in an `m-*.js` file raises it by itself. The
+  extension's version must go up too, or the app keeps the old built-in extension.
+- Once a week an AI tester uses the features like a person and reports what the scripts miss.
 
 ## Security notes
 

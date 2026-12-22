@@ -157,7 +157,8 @@ async function open(target, url, first) {
     run('tb.mjs', ['front', '--tab', 'youtube.com', ...guest]); // a hidden tab draws only once it is in front
     await sleep(3000);
   } else {
-    run('gv.mjs', ['open', url, '--wait', String(opt.settle), '--pkg', target.pkg]);
+    const load = () => run('gv.mjs', ['open', url, '--wait', String(opt.settle), '--pkg', target.pkg]);
+    try { load(); } catch { load(); } // the app sometimes misses one answer
     await sleep(2000);
   }
 }
@@ -169,7 +170,7 @@ async function start(target) {
     return;
   }
   if (!process.env.ANDROID_SERIAL) process.env.ANDROID_SERIAL = 'emulator-5554';
-  const adb = path.join(process.env.LOCALAPPDATA || '', 'Android', 'Sdk', 'platform-tools', 'adb.exe');
+  const adb = path.join(process.env.ANDROID_HOME || path.join(process.env.LOCALAPPDATA || '', 'Android', 'Sdk'), 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb');
   const booted = spawnSync(adb, ['-s', process.env.ANDROID_SERIAL, 'shell', 'getprop', 'sys.boot_completed'], { encoding: 'utf8', timeout: 20000 });
   if (!/1/.test(booted.stdout || '')) throw new Error(`the emulator (${process.env.ANDROID_SERIAL}) is not running: start it first (CLAUDE.md, "Android emulator")`);
   spawnSync(adb, ['-s', process.env.ANDROID_SERIAL, 'shell', 'am', 'start', '-n', `${target.pkg}/com.ytcustomizer.browsertest.MainActivity`], { encoding: 'utf8', timeout: 20000 });

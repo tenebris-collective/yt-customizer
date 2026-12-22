@@ -7,6 +7,11 @@ plugins {
 
 // The engine comes as one package per processor type. The emulator on this PC is x86_64;
 // a real phone is arm64-v8a:  gradle assembleDevDebug -Pabi=arm64-v8a
+// One more for every release of the app: 4 is version 0.4. (The home server raises it too,
+// tools of its own look for this line. -PtestVersion: only to test updates.)
+def appVersion = 4
+if (project.hasProperty('testVersion')) appVersion = project.property('testVersion') as int
+
 def geckoviewVersion = '162.0.20261214154921'
 def abi = project.findProperty('abi') ?: 'x86_64'
 
@@ -34,9 +39,13 @@ android {
         // 34: the window keeps the classic layout under the status bar (from 35 on Android
         // draws every app edge to edge, which this window does not handle).
         targetSdk 34
-        versionCode 3
-        versionName '0.3'
+        versionCode appVersion
+        versionName "0.${appVersion}"
         ndk { abiFilters abi }
+        // The app that other people get updates itself (Updates.java); the others do not.
+        buildConfigField 'String', 'ABI', "\"${abi}\""
+        buildConfigField 'String', 'UPDATE_URL', '""'
+        buildConfigField 'String', 'UPDATE_FROM', '""'
     }
 
     signingConfigs {
@@ -80,6 +89,10 @@ android {
             dimension 'kind'
             applicationId 'com.ytcustomizer.app'
             buildConfigField 'boolean', 'DEVTOOLS', 'false'
+            // (-PupdateUrl=http://10.0.2.2:8000/app-update.json: to test updates with a debug build)
+            def updateUrl = project.findProperty('updateUrl') ?: 'https://github.com/tenebris-collective/yt-customizer/releases/latest/download/app-update.json'
+            buildConfigField 'String', 'UPDATE_URL', "\"${updateUrl}\""
+            buildConfigField 'String', 'UPDATE_FROM', project.hasProperty('updateUrl') ? '"http"' : '"https://github.com/tenebris-collective/yt-customizer/releases/download/"'
         }
         full {
             dimension 'kind'

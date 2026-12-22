@@ -43,6 +43,8 @@ for (let i = 0; i < argv.length; i++) {
 }
 
 let forwardedPort = null; // the adb forward this run made; removed again at the end
+// A page that is busy or gone sometimes never answers: nothing here may wait for ever.
+setTimeout(() => fail('no answer from the app in time'), 75000 + Number(flags.wait || 0)).unref();
 
 function fail(message) {
   removeForward();
