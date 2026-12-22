@@ -10,7 +10,9 @@ find, fix, test and publish. Write to them in short, simple English.
   panel, hiding parts of pages, blocking channels and words, calm titles and thumbnails,
   player defaults, preset buttons in the top bar, donation reminders.
 - An Android browser app ("YT", GeckoView) that shows YouTube with the same extension built in.
-- No ads, no data collection, no paid version. The extension makes no requests of its own.
+- No ads, no data collection, no paid version. The extension makes no requests of its
+  own, with one exception (2026-12-22, the owner's yes): with "Fill up quiet groups" on, `groups-feed.js`
+  reads YouTube's public channel feeds (`/feeds/videos.xml`), without cookies. Nothing else.
 
 The source is public at `https://github.com/tenebris-collective/yt-customizer` (GPL-3.0). The
 project folder is a git repository; the author is set in the repo's own git config. Push
@@ -38,6 +40,10 @@ data; isolated scripts are the extension's side (storage, messages). They talk o
 |---|---|---|
 | Desktop `www.youtube.com` | `page.js` (videos per row), `page-guide.js` (side panel, logo), `page-cards.js` (marks on cards, blocking, calm), `page-player.js` (player) | `settings.js`, `presets.js`, `support.js`, `content.js` (all CSS rules, status for the popup) |
 | Phone `m.youtube.com` | `m-cards.js`, `m-player.js`, `m-bar.js` (bottom bar, logo) | `settings.js`, `presets.js`, `support.js`, `m-feeds.js` (CSS for feeds), `m-watch.js` (video page, gear button), `m-place.js` (Back keeps place), `m-content.js` |
+
+Subscription groups (desktop): `groups-edit.js` (making them, on `/feed/channels`), `groups-bar.js` (choosing
+one on Subscriptions), `groups-panel.js` (side panel), `groups-feed.js` (public feeds), all isolated, and
+`page-groups.js` (MAIN). Storage is in `settings.js` (`cleanGroups`; every write goes through `changeGroups`).
 
 `settings.js` holds every setting, its default and its cleaning (`clean`, `cleanLists`);
 `popup\` is the settings page; `background.js` opens the settings and runs the self-update

@@ -21,6 +21,7 @@
     <button type="button" role="tab" data-tab="feeds">Feeds</button>
     <button type="button" role="tab" data-tab="look">Look</button>
     <button type="button" role="tab" data-tab="block">Block</button>
+    <button type="button" role="tab" data-tab="groups" data-only="desktop">Groups</button>
     <button type="button" role="tab" data-tab="side"><span data-only="desktop">Panel</span><span data-only="phone">Bars</span></button>
     <button type="button" role="tab" data-tab="video">Video</button>
     <button type="button" role="tab" data-tab="more">Presets</button>
@@ -187,6 +188,34 @@
     </section>
   </div>
 
+  <!-- Only on a computer so far; on a phone the groups are just kept in the backup file. -->
+  <div class="panel" role="tabpanel" data-panel="groups" hidden>
+    <section>
+      <label class="toggle main">
+        <span>Subscription groups</span>
+        <input type="checkbox" class="switch" id="groups-on">
+      </label>
+      <p class="hint">Sort your channels into groups on YouTube’s “All subscriptions” page, then see one group at a time on Subscriptions.</p>
+      <label class="toggle" id="groups-panel-row" title="A click on a group there opens its videos.">
+        <span>Show the groups in YouTube’s side panel</span>
+        <input type="checkbox" class="switch" id="groups-panel">
+      </label>
+      <label class="toggle" id="groups-feeds-row">
+        <span>Fill up quiet groups</span>
+        <input type="checkbox" class="switch" id="groups-feeds" aria-describedby="groups-feeds-hint">
+      </label>
+      <p class="hint" id="groups-feeds-hint">When a group has few videos on YouTube’s page, this adds the newest ones of its channels. The extension reads the channels’ public video lists for it: the only requests it makes itself, only to YouTube and without your sign-in.</p>
+      <button type="button" class="wide" id="groups-page">Open the “All subscriptions” page</button>
+    </section>
+    <section>
+      <h2 id="groups-title">Your groups</h2>
+      <!-- popup.js fills this in: one entry per group. -->
+      <ul class="groups" id="groups-list" aria-labelledby="groups-title"></ul>
+      <p class="notice" id="groups-note" role="alert" hidden><span id="groups-text"></span> <button type="button" class="link" id="groups-again">Try again</button></p>
+      <p class="spoken" id="groups-say" role="status"></p>
+    </section>
+  </div>
+
   <div class="panel" role="tabpanel" data-panel="side" hidden>
     <section data-only="phone">
       <label class="toggle main">
@@ -302,7 +331,7 @@
     <section>
       <h2>Start over</h2>
       <div class="actions">
-        <button type="button" id="preset-reset" title="Every setting back to how YouTube is without this extension, and the two ready-made presets back as they came. Your other presets and the block lists stay.">Reset all</button>
+        <button type="button" id="preset-reset" title="Every setting back to how YouTube is without this extension, and the two ready-made presets back as they came. Your other presets, the block lists and the subscription groups stay.">Reset all</button>
       </div>
     </section>
     <section>
@@ -312,8 +341,18 @@
         <button type="button" id="backup-load">Load from file…</button>
       </div>
       <input type="file" id="backup-file" accept=".json,application/json" hidden>
-      <p class="hint">All settings, the presets and the block lists in one file, to keep or to move to another browser or device.</p>
-      <p class="notice" id="backup-note" hidden></p>
+      <p class="hint">All settings, the presets, the block lists and the subscription groups in one file, to keep or to move to another browser or device.</p>
+      <p class="notice" id="backup-note" role="status" hidden></p>
+      <!-- Asked when a file has groups and there are others here already. -->
+      <div class="notice ask" id="backup-ask" role="group" aria-labelledby="backup-question" hidden>
+        <p id="backup-question"></p>
+        <div class="actions">
+          <button type="button" id="backup-add">Add to mine</button>
+          <button type="button" id="backup-replace">Replace mine</button>
+          <button type="button" id="backup-keep">Keep only mine</button>
+        </div>
+        <p class="hint">Adding takes nothing away. Groups that are in both are put together.</p>
+      </div>
     </section>
     <section data-only="app">
       <h2>This app</h2>

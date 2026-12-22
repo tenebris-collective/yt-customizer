@@ -256,16 +256,28 @@
     `ytd-search ytd-shelf-renderer:has(${SHELF_DOWN}[ytc-blocked],${SHELF_ACROSS}[ytc-blocked]):not(:has(${SHELF_DOWN}:not([ytc-blocked]),${SHELF_ACROSS}:not([ytc-blocked])))${NO_AD_INSIDE}`,
   );
 
+  // A chosen subscription group (groups-bar.js puts data-ytc-groups on <html> while there is
+  // one): on the Subscriptions feed the videos and Shorts of other channels go, and a shelf
+  // with nothing else in it. Between two batches, and once enough is loaded, YouTube's "load
+  // more" element goes as well (ytc-groups-hold), or it would load without stopping.
+  const IN_GROUP = 'html[data-ytc-groups]';
+  const GROUPS_CSS = gone(
+    `${IN_GROUP} ${video('subscriptions')}[ytc-offgroup]${NO_AD}`,
+    `${IN_GROUP} ${section('subscriptions')}:has(ytd-rich-item-renderer[ytc-offgroup]):not(:has(ytd-rich-item-renderer:not([ytc-offgroup])))${NO_AD}`,
+    `${IN_GROUP}[ytc-groups-hold] ${feed('subscriptions')}>ytd-continuation-item-renderer${NO_AD}`,
+  );
+
   // YouTube fills a feed row by row and starts a new row for every shelf. Take single
   // videos out by a style rule and the row before each shelf comes out short. So on a feed
   // where videos can be taken out, the grid is laid out by the browser's own grid rules
   // with "dense" packing: the next videos move up into the free places. The number of
   // videos per row stays the one YouTube (or the user, through page.js) chose.
-  function denseCss(pages) {
+  // (`when`: only while <html> matches this)
+  function denseCss(pages, when = '') {
     return pages.map((page) => [
-      `${feed(page)}{display:grid !important;grid-template-columns:repeat(var(--ytd-rich-grid-items-per-row,4),minmax(0,1fr));grid-auto-flow:row dense}`,
-      `${feed(page)}>ytd-rich-item-renderer{width:auto !important}`,
-      `${feed(page)}>:not(ytd-rich-item-renderer){grid-column:1/-1}`,
+      `${when} ${feed(page)}{display:grid !important;grid-template-columns:repeat(var(--ytd-rich-grid-items-per-row,4),minmax(0,1fr));grid-auto-flow:row dense}`,
+      `${when} ${feed(page)}>ytd-rich-item-renderer{width:auto !important}`,
+      `${when} ${feed(page)}>:not(ytd-rich-item-renderer){grid-column:1/-1}`,
     ].join('\n')).join('\n') + (pages.length ? '\n' : '');
   }
 
@@ -658,6 +670,7 @@
       () => watchedCss(settings.watched),
       () => (lists.channels.length || lists.words.length ? BLOCKED_CSS + BLOCKED_SHORTS_CSS + BLOCKED_SEARCH_CSS : ''),
       () => denseCss(thinnedFeeds(settings, lists)),
+      () => (settings.groups.on ? GROUPS_CSS + denseCss(['subscriptions'], IN_GROUP) : ''),
     ].map(rulesOf).join('');
   }
 

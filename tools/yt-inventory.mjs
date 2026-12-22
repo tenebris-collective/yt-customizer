@@ -457,6 +457,30 @@ export const CHECKS = [
 
   // ======================= DESKTOP: "All subscriptions" page =======================
   {
+    id: 'd-groups-cards',
+    site: 'desktop', page: 'channels', signedIn: true, feature: 'groups',
+    files: ['page-groups.js', 'groups-edit.js'], breaks: 'silent',
+    what: 'On "All subscriptions" every channel card holds data.channelId and has #avatar-section with #avatar; the page has #page-header-container (the group buttons stand beside its heading).',
+    test: String.raw`(() => { const p = document.querySelector('ytd-browse[page-subtype="subscriptions-channels"]:not([hidden])'); if (!p) return 'no visible ytd-browse of that kind'; const cards = [...p.querySelectorAll('ytd-channel-renderer')]; if (!cards.length) return 'no ytd-channel-renderer'; const idOf = (c) => { const raw = c.rawProps && typeof c.rawProps.data === 'function' ? c.rawProps.data() : null; const d = raw || (c.polymerController || c).data; return d && d.channelId; }; const bad = []; const noId = cards.filter((c) => !/^UC/.test(idOf(c) || '')).length; if (noId) bad.push(noId + ' of ' + cards.length + ' cards without data.channelId'); if (!cards[0].querySelector('#avatar-section #avatar')) bad.push('no #avatar-section #avatar'); if (!p.querySelector('#page-header-container')) bad.push('no #page-header-container'); return bad.length ? bad.join('; ') : true; })()`,
+    uses: ['data.channelId', '#avatar-section', '#page-header-container'],
+  },
+  {
+    id: 'd-groups-feed',
+    site: 'desktop', page: 'subs', signedIn: true, feature: 'groups',
+    files: ['page-cards.js', 'groups-bar.js', 'content.js'], breaks: 'silent',
+    what: 'The cards of the Subscriptions feed name their channel (browseId UC...) in the lockup metadata, without a sign of an ad, and the list ends with a ytd-continuation-item-renderer (held back while a group shows).',
+    test: String.raw`(() => { const g = document.querySelector('ytd-browse[page-subtype="subscriptions"]:not([hidden]) ytd-rich-grid-renderer:not([is-shorts-grid])'); const list = g && g.querySelector(':scope>#contents'); if (!list) return 'no grid with #contents'; const cards = [...list.children].filter((c) => c.localName === 'ytd-rich-item-renderer'); if (!cards.length) return 'skip: no videos in the feed'; let known = 0; for (const c of cards) { const raw = c.rawProps && typeof c.rawProps.data === 'function' ? c.rawProps.data() : null; const d = raw || (c.polymerController || c).data; const l = d && (d.content || d).lockupViewModel; const m = l && l.metadata && l.metadata.lockupMetadataViewModel; let t = ''; try { t = JSON.stringify([m && m.image, m && m.metadata]); } catch (e) { t = ''; } if (/"browseId":"UC/.test(t)) known++; } const bad = []; if (known < cards.length / 2) bad.push('channel known for ' + known + ' of ' + cards.length + ' cards'); if (cards.length > 30 && !list.querySelector(':scope>ytd-continuation-item-renderer')) bad.push('no continuation element at the end of the list'); return bad.length ? bad.join('; ') : true; })()`,
+    uses: ['lockupMetadataViewModel', '"browseId":"(UC', ':scope>ytd-continuation-item-renderer'],
+  },
+  {
+    id: 'd-groups-panel',
+    site: 'desktop', page: 'subs', signedIn: true, feature: 'groups.panel',
+    files: ['groups-panel.js'], breaks: 'silent',
+    what: 'The side panel keeps its blocks in #sections and the entries of the first block in #items: the list of groups is put there.',
+    test: String.raw`(() => { const g = document.querySelector('ytd-guide-renderer'); if (!g) return 'no ytd-guide-renderer'; const s = g.querySelector('#sections'); if (!s) return 'no #sections'; const top = s.querySelector('ytd-guide-section-renderer'); if (!top) return 'no ytd-guide-section-renderer in #sections'; return top.querySelector(':scope > #items') ? true : 'the first block has no #items'; })()`,
+    uses: ["'#sections'", "':scope > #items'"],
+  },
+  {
     id: 'd-channels-path',
     site: 'desktop', page: 'channels', signedIn: true, feature: 'channels.grid',
     files: ['content.js'], breaks: 'fallback',

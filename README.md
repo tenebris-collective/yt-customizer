@@ -24,7 +24,9 @@ with a red bracket, and that is all.
 
 ## Privacy
 
-The extension sends nothing to the developer or to anyone else. It has no analytics and
+The extension sends nothing to the developer or to anyone else. If you switch on "Fill up quiet
+groups" (off at first), it reads the public video lists of the channels in your group from
+YouTube, without your sign-in; that is the only request it makes itself. It has no analytics and
 needs no account. It runs only on YouTube's own pages and asks the browser for one
 permission: to store your settings. You can read the code here to check.
 

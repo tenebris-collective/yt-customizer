@@ -64,7 +64,7 @@ Copy and paste these into the store forms.
 
 **This add-on has a privacy policy:** yes. Text:
 
-    YT Customizer collects no data. It has no analytics, no tracking and no account, and it sends nothing to the developer or to any third party.
+    YT Customizer collects no data. It has no analytics, no tracking and no account, and it sends nothing to the developer or to any third party. One option, off by default, fills up quiet subscription groups by reading the public video lists of those channels from YouTube, without the user's sign-in.
 
     Your settings, presets and block lists are stored in your browser with the browser's own storage. If you use your browser's sync, the browser copies the settings between your devices; the block lists stay on the device.
 
@@ -76,7 +76,7 @@ Copy and paste these into the store forms.
 
     Plain JavaScript, no build step, no minifier, no third-party libraries, no remote code. The package is the source; the same files are public at https://github.com/tenebris-collective/yt-customizer (folder extension-dev; tools/package.mjs only adds the gecko settings to the manifest and makes the zip).
 
-    The extension makes no network requests of its own and collects no data. Permission: "storage" only. Content scripts run on www.youtube.com and m.youtube.com; some run in the MAIN world because they read YouTube's own page components (for example to set videos per row). They talk to the isolated scripts only through data attributes and events, and values coming from the page are cleaned before they are stored.
+    The extension collects no data. It makes no network requests of its own, with one exception: the option "Fill up quiet groups" (off by default) reads YouTube's public channel feeds (https://www.youtube.com/feeds/videos.xml) with credentials omitted. Permission: "storage" only. Content scripts run on www.youtube.com and m.youtube.com; some run in the MAIN world because they read YouTube's own page components (for example to set videos per row). They talk to the isolated scripts only through data attributes and events, and values coming from the page are cleaned before they are stored.
 
     No account is needed to test: open youtube.com signed out, click the toolbar icon (or the gear in the top bar on Android) and change "Videos per row" or switch off "Shorts".
 
