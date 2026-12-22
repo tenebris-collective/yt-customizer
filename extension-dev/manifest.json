@@ -60,6 +60,7 @@
         "src/content.js",
         "src/groups-edit.js",
         "src/groups-bar.js",
+        "src/groups-feed.js",
         "src/groups-panel.js"
       ],
       "run_at": "document_start"
