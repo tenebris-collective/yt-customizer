@@ -24,13 +24,14 @@
 // `start --phone` starts the browser the size of a phone and under the name of Firefox for
 // Android, so that YouTube gives it its mobile site (m.youtube.com). For signed-out browsers only.
 
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import fs from 'node:fs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BRAVE = process.env.BRAVE_EXE || 'C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe';
+const LINUX = process.platform === 'linux'; // the home server runs the signed-out checks
+const BRAVE = process.env.BRAVE_EXE || (LINUX ? '/opt/brave.com/brave/brave' : 'C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe');
 
 const argv = process.argv.slice(2);
 const cmd = argv.shift();
@@ -135,9 +136,13 @@ async function start() {
     a.push(`--user-agent=${PHONE_UA}`);
   } else if (!flags.show) {
     // A hidden browser calls itself "HeadlessChrome"; give it the normal name so sites treat it normally.
-    const ver = fs.readdirSync(path.dirname(BRAVE)).find((n) => /^\d+\.\d+\.\d+\.\d+$/.test(n));
+    // (Windows keeps the version as a folder name; on Linux the browser prints it.)
+    const ver = LINUX
+      ? (String(spawnSync(BRAVE, ['--version'], { encoding: 'utf8', timeout: 15000 }).stdout).match(/\d+\.\d+\.\d+\.\d+/) || [])[0]
+      : fs.readdirSync(path.dirname(BRAVE)).find((n) => /^\d+\.\d+\.\d+\.\d+$/.test(n));
     const major = ver ? ver.split('.')[0] : '159';
-    a.push(`--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`);
+    const system = LINUX ? 'X11; Linux x86_64' : 'Windows NT 10.0; Win64; x64';
+    a.push(`--user-agent=Mozilla/5.0 (${system}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`);
   }
   a.push('about:blank');
   spawn(BRAVE, a, { detached: true, stdio: 'ignore' }).unref();
@@ -161,8 +166,10 @@ async function stop() {
   if (await alive()) throw new Error('test browser did not stop');
   // The browser keeps a file named "lockfile" in its data folder until it has really gone.
   // A new one started before that gives up at once, so wait for it (half a minute at most).
-  const lock = path.join(DATA, 'lockfile');
-  for (let i = 0; i < 120 && fs.existsSync(lock); i++) await sleep(250);
+  // (On Linux it is a link named "SingletonLock" that points at nothing, hence lstat.)
+  const lock = path.join(DATA, LINUX ? 'SingletonLock' : 'lockfile');
+  const locked = () => { try { fs.lstatSync(lock); return true; } catch { return false; } };
+  for (let i = 0; i < 120 && locked(); i++) await sleep(250);
   console.log('stopped');
 }
 
