@@ -208,7 +208,8 @@
   // (an id of PRESET_COLORS) and the name of each. A button shows for the ready-made
   // presets and for those the user saved settings in; an empty one has none.
   // groups.on: the subscription groups (the groups themselves are stored apart, see
-  // cleanGroups). Like the start page it is one choice for all modes: no preset changes it.
+  // cleanGroups). groups.panel: they are listed in YouTube's side panel, where a click opens
+  // the videos of a group (nothing shows there while groups.on is off). Like the start page it is one choice for all modes: no preset changes it.
   const DEFAULTS = {
     perRow: { home: 0, subscriptions: 0, channel: 0, search: 0 },
     sidebar: { on: false, hide: [], fill: true, footer: false },
@@ -223,7 +224,7 @@
     player: { speed: 0, perChannel: false, quality: 0, theater: false, noAutoplay: false, noPause: false },
     phone: { perRow: { home: 0, subscriptions: 0, channel: 0, search: 0, shortsSubs: 0 }, bar: { on: false, show: [...BAR_DEFAULT] }, start: 'home', gear: true, keepPlace: true },
     presets: presetDefaults(),
-    groups: { on: false },
+    groups: { on: false, panel: true },
   };
 
   const object = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
@@ -244,7 +245,7 @@
       player: { ...DEFAULTS.player },
       phone: { perRow: { ...DEFAULTS.phone.perRow }, bar: { on: false, show: [...BAR_DEFAULT] }, start: 'home', gear: true, keepPlace: true },
       presets: presetDefaults(),
-      groups: { on: object(from.groups).on === true },
+      groups: { on: object(from.groups).on === true, panel: object(from.groups).panel !== false },
     };
 
     const off = Array.isArray(from.hide) ? from.hide : [];

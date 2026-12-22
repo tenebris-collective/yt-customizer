@@ -59,7 +59,8 @@
         "src/support.js",
         "src/content.js",
         "src/groups-edit.js",
-        "src/groups-bar.js"
+        "src/groups-bar.js",
+        "src/groups-panel.js"
       ],
       "run_at": "document_start"
     },
