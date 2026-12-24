@@ -7,9 +7,9 @@ plugins {
 
 // The engine comes as one package per processor type. The emulator on this PC is x86_64;
 // a real phone is arm64-v8a:  gradle assembleDevDebug -Pabi=arm64-v8a
-// One more for every release of the app: 4 is version 0.4. (The home server raises it too,
+// One more for every release of the app: 5 is version 0.5. (The home server raises it too,
 // tools of its own look for this line. -PtestVersion: only to test updates.)
-def appVersion = 4
+def appVersion = 5
 if (project.hasProperty('testVersion')) appVersion = project.property('testVersion') as int
 
 def geckoviewVersion = '162.0.20261214154921'

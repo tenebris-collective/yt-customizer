@@ -426,6 +426,9 @@
   }
 
   bind('gear', (s) => s.phone.gear, (s, on) => ({ ...s, phone: { ...s.phone, gear: on } }));
+  for (const [id, key] of [['back-closes', 'backCloses'], ['save-button', 'saveButton'], ['live-chat', 'liveChat']]) {
+    bind(id, (s) => s.phone[key], (s, on) => ({ ...s, phone: { ...s.phone, [key]: on } }));
+  }
   bind('keep-place', (s) => s.phone.keepPlace, (s, on) => ({ ...s, phone: { ...s.phone, keepPlace: on } }));
 
   // ---- what only the app has ----

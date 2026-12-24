@@ -911,6 +911,23 @@ export const CHECKS = [
     uses: ['com.google.android.youtube', '.mobile-topbar-header-sign-in-button'],
   },
 
+  {
+    id: 'p-watch-panels',
+    site: 'phone', page: 'watch', signedIn: false, feature: 'phone.backCloses',
+    files: ['m-video.js'], breaks: 'silent',
+    what: 'Comments and other panels open in panel-container inside ytm-app; an open one is a ytm-engagement-panel with a .ytWebScrimHost button that closes it.',
+    test: String.raw`(() => { if (!document.querySelector('ytm-app panel-container')) return 'no panel-container in ytm-app'; const p = document.querySelector('panel-container ytm-engagement-panel'); return !p || !!p.querySelector('.ytWebScrimHost button') || 'an open panel has no .ytWebScrimHost button'; })()`,
+    uses: ["'panel-container ytm-engagement-panel'", "'panel-container .ytWebScrimHost button'"],
+  },
+  {
+    id: 'p-watch-save',
+    site: 'phone', page: 'watch', signedIn: false, feature: 'phone.saveButton',
+    files: ['m-video.js'], breaks: 'silent',
+    what: 'The buttons under a video end with yt-overflow-menu-button-view-model, and the data of ytm-slim-video-metadata-section-renderer names Save in its menu (id.video.add_to.button).',
+    test: String.raw`(() => { const m = document.querySelector('ytm-slim-video-metadata-section-renderer'); if (!m) return 'no ytm-slim-video-metadata-section-renderer'; if (!m.querySelector('.ytCompactifyVideoActionBarViewModelActionButtons>yt-overflow-menu-button-view-model button')) return 'no overflow button among the action buttons'; const c = ((m.data && m.data.contents) || []).map((x) => x.compactifyVideoActionBarViewModel).find(Boolean); if (!c) return 'no compactifyVideoActionBarViewModel in the data'; const o = c.buttons.map((b) => b.buttonViewModel && b.buttonViewModel.overflowMenuButtonViewModel).find(Boolean); try { const l = o.button.buttonViewModel.onTap.innertubeCommand.showSheetCommand.panelLoadingStrategy.inlineContent.sheetViewModel.content.listViewModel.listItems; return JSON.stringify(l).includes('id.video.add_to.button') || 'no id.video.add_to.button in the menu'; } catch (e) { return 'the data of the overflow menu is built differently'; } })()`,
+    uses: ["'id.video.add_to.button'", 'overflowMenuButtonViewModel'],
+  },
+
   // ======================= PHONE: channel page =======================
   {
     id: 'p-channel-tabs',

@@ -86,6 +86,9 @@
   // "Sub Shorts" page (the newest Shorts of the subscriptions).
   const PHONE_PAGES = [...PAGES, 'shortsSubs'];
   const START_PAGES = ['home', 'subscriptions'];
+  // Switches of the phone's video page that presets leave alone: presets saved before these
+  // existed would switch them off.
+  const PHONE_VIDEO = ['backCloses', 'saveButton', 'liveChat'];
 
   // ---- presets ----
   // A preset is all the settings as the user had them at one moment, kept under a small
@@ -202,6 +205,7 @@
   // opens with. phone.gear: a button in YouTube's top bar that opens these settings.
   // phone.keepPlace: Back from a video returns to the place in the feed where the video
   // was opened (YouTube's mobile site starts such a page from the top again).
+  // phone.backCloses, saveButton, liveChat: the video page, see m-video.js.
   // presets.on: the buttons of the saved presets show in YouTube's top bar. presets.count:
   // how many presets there are (1 to PRESET_MAX). presets.list: the letter, the colour
   // (an id of PRESET_COLORS) and the name of each. A button shows for the ready-made
@@ -218,7 +222,7 @@
     previews: null,
     calm: { titles: false, thumbs: false, thumbsSubs: false },
     player: { speed: 0, perChannel: false, quality: 0, theater: false, noAutoplay: false, noPause: false },
-    phone: { perRow: { home: 0, subscriptions: 0, channel: 0, search: 0, shortsSubs: 0 }, bar: { on: false, show: [...BAR_DEFAULT] }, start: 'home', gear: true, keepPlace: true },
+    phone: { perRow: { home: 0, subscriptions: 0, channel: 0, search: 0, shortsSubs: 0 }, bar: { on: false, show: [...BAR_DEFAULT] }, start: 'home', gear: true, keepPlace: true, backCloses: false, saveButton: false, liveChat: false },
     presets: presetDefaults(),
   };
 
@@ -238,7 +242,7 @@
       previews: typeof from.previews === 'boolean' ? from.previews : null,
       calm: { titles: object(from.calm).titles === true, thumbs: object(from.calm).thumbs === true, thumbsSubs: object(from.calm).thumbsSubs === true },
       player: { ...DEFAULTS.player },
-      phone: { perRow: { ...DEFAULTS.phone.perRow }, bar: { on: false, show: [...BAR_DEFAULT] }, start: 'home', gear: true, keepPlace: true },
+      phone: { perRow: { ...DEFAULTS.phone.perRow }, bar: { on: false, show: [...BAR_DEFAULT] }, start: 'home', gear: true, keepPlace: true, backCloses: false, saveButton: false, liveChat: false },
       presets: presetDefaults(),
     };
 
@@ -285,6 +289,7 @@
     if (START_PAGES.includes(phone.start)) out.phone.start = phone.start;
     out.phone.gear = phone.gear !== false;
     out.phone.keepPlace = phone.keepPlace !== false;
+    for (const key of PHONE_VIDEO) out.phone[key] = phone[key] === true;
 
     const presets = object(from.presets);
     out.presets.on = presets.on !== false;
@@ -308,10 +313,11 @@
   }
 
   // The settings a preset keeps: all of them but the presets' own (their number, letters
-  // and colours are not part of what a preset sets) and the page YouTube opens on, which
-  // is one choice for all modes.
+  // and colours are not part of what a preset sets), the page YouTube opens on, which
+  // is one choice for all modes, and the switches of PHONE_VIDEO.
   function presetOf(settings) {
     const { presets, start, ...rest } = clean(settings);
+    for (const key of PHONE_VIDEO) delete rest.phone[key];
     return rest;
   }
 
@@ -324,7 +330,9 @@
   function withPreset(settings, saved) {
     const ready = readyOf(saved);
     if (ready) return clean(ready.apply(clean(settings)));
-    const next = clean({ ...saved, presets: settings.presets, start: settings.start });
+    const phone = { ...object(saved.phone) };
+    for (const key of PHONE_VIDEO) phone[key] = object(settings.phone)[key];
+    const next = clean({ ...saved, phone, presets: settings.presets, start: settings.start });
     if (next.previews === null && settings.previews === false) next.previews = true;
     return next;
   }

@@ -37,7 +37,7 @@ data; isolated scripts are the extension's side (storage, messages). They talk o
 | Site | MAIN world | Isolated |
 |---|---|---|
 | Desktop `www.youtube.com` | `page.js` (videos per row), `page-guide.js` (side panel, logo), `page-cards.js` (marks on cards, blocking, calm), `page-player.js` (player) | `settings.js`, `presets.js`, `support.js`, `content.js` (all CSS rules, status for the popup) |
-| Phone `m.youtube.com` | `m-cards.js`, `m-player.js`, `m-bar.js` (bottom bar, logo) | `settings.js`, `presets.js`, `support.js`, `m-feeds.js` (CSS for feeds), `m-watch.js` (video page, gear button), `m-place.js` (Back keeps place), `m-content.js` |
+| Phone `m.youtube.com` | `m-cards.js`, `m-player.js`, `m-bar.js` (bottom bar, logo), `m-video.js` (Back closes panels, Save button, live chat) | `settings.js`, `presets.js`, `support.js`, `m-feeds.js` (CSS for feeds), `m-watch.js` (video page, gear button), `m-place.js` (Back keeps place), `m-content.js` |
 
 `settings.js` holds every setting, its default and its cleaning (`clean`, `cleanLists`);
 `popup\` is the settings page; `background.js` opens the settings and runs the self-update

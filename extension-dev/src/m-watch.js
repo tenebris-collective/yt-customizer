@@ -124,7 +124,7 @@
     // the user stops autoplay. (With autoplay off the mobile player shows no suggestions.)
     endScreen: gone('#player-control-overlay player-endscreen .ytwPlayerEndscreenCountdownContainer'),
     // The mobile site showed no live chat on a live stream in 2026-12 (signed out), so
-    // there is nothing to take away.
+    // there is nothing to take away. (m-video.js can add one: phone.liveChat.)
     liveChat: '',
     // YouTube's "Open App" button in the top bar: a link that hands the page over to
     // YouTube's own Android app. It is known by where the link leads, not by its words,
@@ -332,9 +332,25 @@
     tidyTitle();
   }
 
+  // ---- "Save", "Live chat" and the chat (made by m-video.js) ----
+  // "Save" is as large as YouTube's buttons beside it. "..." goes only while "Save" stands
+  // right behind it, so there is always one of the two.
+  const VIDEO_CSS = `.ytc-save,.ytc-chat-button,.ytc-chat-close{border:0;background:none;color:inherit;font:inherit;padding:12px;margin:0;cursor:pointer}
+.ytc-save,.ytc-chat-close{width:48px;height:48px;flex:none}
+.ytc-save{margin-left:-7px}
+.ytc-save svg,.ytc-chat-button svg,.ytc-chat-close svg{display:block;pointer-events:none;flex:none}
+yt-overflow-menu-button-view-model:has(+.ytc-save){display:none !important}
+html[ytc-saving] bottom-sheet-container{opacity:0 !important}
+.ytc-chat-button{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 32px);height:40px;margin:4px 16px 12px;padding:0;border-radius:20px;background:rgba(128,128,128,.18);font-size:14px;font-weight:500}
+.ytc-chat{position:fixed;left:0;right:0;bottom:0;z-index:2000;display:flex;flex-direction:column;background:#fff;color:#0f0f0f}
+.ytc-chat.ytc-dark{background:#0f0f0f;color:#f1f1f1}
+.ytc-chat>div{display:flex;align-items:center;justify-content:space-between;flex:none;padding-left:16px;font-size:16px;font-weight:500}
+.ytc-chat>iframe{flex:1;width:100%;min-height:0;border:0}
+`;
+
   // ---- putting it together ----
 
-  M.css.push((settings) => hideCss(settings.hide) + barCss(settings.phone.bar) + (settings.phone.gear ? GEAR_CSS : ''));
+  M.css.push((settings) => hideCss(settings.hide) + barCss(settings.phone.bar) + (settings.phone.gear ? GEAR_CSS : '') + VIDEO_CSS);
 
   function look() {
     watchTop();

@@ -104,6 +104,8 @@
   }
 
   window.addEventListener('popstate', () => { wentBack = true; }, true);
+  // m-video.js: that Back only closed a panel on the page.
+  window.addEventListener('ytc-back-kept', () => { wentBack = false; }, true);
 
   // The site starts to move. With a tap on a link the address is still the old one and
   // the page still stands where it was; after Back the address is the new one already,
