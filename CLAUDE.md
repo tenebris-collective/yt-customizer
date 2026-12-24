@@ -57,6 +57,15 @@ of a folder copy.
    A new dependency on YouTube gets a new check.
 4. Test (below), then publish.
 
+**Keep the last versions (the owner's rule, 2026-12-24).** YouTube gives a new build of a page to
+some visitors first, for weeks. So a fix ADDS the new build beside the old one and does not
+replace it: the code looks at the page and uses what fits (`parts()` in `page-guide.js` reads two
+builds of the side panel; a style rule simply lists both). At most three builds of one thing; with
+a fourth, the oldest goes. Say in a comment when each build was first seen. The check in
+`yt-inventory.mjs` passes when any build the code knows is there. Only builds that were really
+seen are written, never guesses. `node tools\visitors.mjs` runs the signed-out desktop checks as
+several new visitors and tells what fails for some of them.
+
 The extension also flags its own trouble on the page: `ytc-guide-off`, `ytc-logo-off`,
 `ytc-channels-off`, `ytc-search-off`, `ytc-bar-off` on `<html>`, `ytc-fallback` on a grid.
 The health check prints them, and the popup shows a note for each.
