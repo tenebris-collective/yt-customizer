@@ -28,6 +28,12 @@ The extension sends nothing to the developer or to anyone else. It has no analyt
 needs no account. It runs only on YouTube's own pages and asks the browser for one
 permission: to store your settings. You can read the code here to check.
 
+## Install
+
+- Chrome, Brave, Edge: [Chrome Web Store](https://chromewebstore.google.com/detail/yt-customizer/dfbdeipgegdphojdbojljafinmbppeic)
+- Firefox on a computer: [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/yt-customizer/)
+- Android: the app, see below
+
 ## Try it from the source
 
 1. Download this repository (Code → Download ZIP) and unpack it.
